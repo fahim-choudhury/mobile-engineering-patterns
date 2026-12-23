@@ -1,0 +1,53 @@
+# `xcodegen generate` turns this into Cart.xcodeproj. The project is committed,
+# so you only need XcodeGen if you change this file.
+name: Cart
+options:
+  bundleIdPrefix: com.example.shop
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+targets:
+  Cart:
+    type: application
+    platform: iOS
+    sources: [{ path: Cart, type: syncedFolder }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.shop.cart
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Cart
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Allows plain HTTP to localhost only. App Transport Security still covers the internet.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+  CartTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [{ path: CartTests, type: syncedFolder }]
+    dependencies: [{ target: Cart }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Cart:
+    build:
+      targets: { Cart: all, CartTests: [test] }
+    run: { config: Debug }
+    test:
+      targets: [CartTests]
