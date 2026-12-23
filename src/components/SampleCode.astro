@@ -1,0 +1,29 @@
+---
+// Shows a named region of a file under samples/, read at build time.
+// Mark the region in the source with `#region name` and `#endregion` comments.
+// A missing file or region fails the build, so chapters can't drift from the projects.
+import { readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { Code } from '@astrojs/starlight/components';
+import { extractRegion } from '../../plugins/sample-region.mjs';
+
+interface Props {
+	/** Path from samples/, for example "state-management/ios/Cart/Cart/CartModel.swift". */
+	file: string;
+	/** Region name. Omit it to show the whole file. */
+	region?: string;
+}
+const { file, region } = Astro.props;
+
+const languages: Record<string, string> = {
+	'.kt': 'kotlin', '.kts': 'kotlin', '.swift': 'swift', '.ts': 'ts', '.tsx': 'tsx', '.mjs': 'js',
+	'.dart': 'dart', '.xml': 'xml', '.json': 'json', '.yml': 'yaml', '.yaml': 'yaml', '.toml': 'toml',
+};
+const lang = languages[extname(file)];
+if (!lang) throw new Error(`SampleCode: no language set for ${file}`);
+
+const code = extractRegion(readFileSync(join(process.cwd(), 'samples', file), 'utf8'), region, file);
+// The first two segments are the chapter and the stack. The rest is the path inside the project.
+const title = file.split('/').slice(2).join('/');
+---
+<Code code={code} lang={lang} title={title} />

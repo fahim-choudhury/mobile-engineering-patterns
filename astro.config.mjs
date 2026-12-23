@@ -12,6 +12,8 @@ const base = '/mobile-engineering-patterns';
 export default defineConfig({
 	site,
 	base,
+	// The sample projects' build output is large and never part of the site.
+	vite: { server: { watch: { ignored: ['**/samples/**/{node_modules,build,.gradle,.dart_tool,Pods,DerivedData}/**'] } } },
 	markdown: { processor: satteri({ hastPlugins: [baseLinks(base)] }) },
 	integrations: [
 		// D2 diagrams are written inline as ```d2 code blocks and rendered at build time.
