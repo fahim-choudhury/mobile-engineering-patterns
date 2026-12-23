@@ -1,6 +1,6 @@
 ---
 title: Runtime anatomy
-description: What runs on the phone when you tap the icon of a native, React Native, Flutter or Kotlin Multiplatform app, and why it changes everything else.
+description: What runs on the phone when you tap the icon of a native, React Native, Flutter or Kotlin Multiplatform app, and how that affects startup, threading and debugging.
 sidebar:
   order: 1
 ---
@@ -12,7 +12,7 @@ import Exercise from '../../../components/Exercise.astro';
 
 You join a team that ships a Flutter app. A crash report lands in your inbox, and the stack trace has Java frames, C++ frames and Dart frames in it. Which of them is the bug in? You can only answer that if you know which pieces of software are running inside the app and how they talk to each other.
 
-This chapter gives you that picture for every stack in this book. Every later chapter leans on it: state management, navigation, background work and performance all behave the way they do because of the runtime underneath.
+The later chapters on state, navigation, background work and performance refer back to the runtimes described here.
 
 <BrainPower>
 Here is "Hello" in Compose, React Native and Flutter:
@@ -26,7 +26,7 @@ On Android, which of them produce an Android `View` object that holds the text? 
 
 ## Every app is a native app first
 
-The operating system only knows how to launch one kind of thing: a native app. Android starts an APK's process and creates its `Application` and launcher `Activity`. iOS loads a Mach-O binary and calls its `main` function. Neither OS has heard of React Native, Flutter or Compose Multiplatform.
+The operating system only knows how to launch one kind of thing: a native app. Android starts an APK's process and creates its `Application` and launcher `Activity`. iOS loads a Mach-O binary and calls its `main` function. Neither OS has built-in support for React Native, Flutter or Compose Multiplatform.
 
 So every cross-platform app is a real Android app and a real iOS app with a small native shell. The shell's job is to boot a runtime and hand it a surface to draw on. You can see the shell in any project:
 
@@ -105,11 +105,11 @@ On Android, CMP is plain Jetpack Compose inside a normal `ComponentActivity`.
 </TabItem>
 </Tabs>
 
-That shell is where you, the native developer, come back in. Push tokens, deep links, permissions and app lifecycle events all arrive at the native shell first. Cross-platform frameworks forward them to your shared code, and when the forwarding has a gap, someone writes Kotlin or Swift to fill it.
+As a native developer, you still work in that shell. Push tokens, deep links, permissions and app lifecycle events all arrive at the native shell first. Cross-platform frameworks forward them to your shared code, and when the forwarding has a gap, someone writes Kotlin or Swift to fill it.
 
 ## The stacks, layer by layer
 
-Each stack answers the same questions differently: what language you write, what it compiles to, what executes it and who turns UI descriptions into pixels.
+The stacks differ in what language you write, what it compiles to, what executes it and who turns UI descriptions into pixels.
 
 ```d2
 classes: {
@@ -218,7 +218,7 @@ Your business logic runs on the JavaScript thread. If it is busy for 200 ms, Jav
 
 Dart code is compiled to machine code ahead of time (AOT) for release builds. Debug builds run on the Dart VM with a JIT compiler, which is what makes stateful hot reload possible.
 
-The native shell (`FlutterActivity`, `FlutterViewController`) is the **embedder**. It starts the Flutter engine, a C++ library, and gives it a surface to draw into ([Flutter architectural overview](https://docs.flutter.dev/resources/architectural-overview)). From then on Flutter owns every pixel on that surface. A Flutter button is not an `android.widget.Button` or a `UIButton`. It is shapes and text that Flutter paints.
+The native shell (`FlutterActivity`, `FlutterViewController`) is the **embedder**. It starts the Flutter engine, a C++ library, and gives it a surface to draw into ([Flutter architectural overview](https://docs.flutter.dev/resources/architectural-overview)). From then on Flutter owns every pixel on that surface. A Flutter button is shapes and text that Flutter paints, with no `android.widget.Button` or `UIButton` behind it.
 
 Painting goes through **Impeller**, Flutter's renderer, which precompiles its shaders at build time so animations do not stutter on first run. Impeller is the only renderer on iOS. On Android it is the default on API 29+, and devices on older Android versions or without Vulkan fall back to the legacy OpenGL renderer ([docs: Impeller](https://docs.flutter.dev/perf/impeller)).
 
@@ -265,7 +265,7 @@ main -> raster: "each frame" { style.font-size: 14 }
 
 ### Kotlin Multiplatform and Compose Multiplatform
 
-Kotlin Multiplatform (KMP) is not a runtime. It is a compiler setup that builds the same Kotlin source for several targets:
+Kotlin Multiplatform (KMP) is a compiler setup that builds the same Kotlin source for several targets:
 
 - On Android, Kotlin takes the same path as any Android code: JVM bytecode, then DEX, run by ART. There is no extra runtime.
 - On iOS, **Kotlin/Native** compiles Kotlin to machine code through LLVM and packages it as an Apple framework. That framework carries a small runtime with its own tracing garbage collector ([docs](https://kotlinlang.org/docs/native-memory-manager.html)), which cooperates with Swift's ARC at the boundary ([docs](https://kotlinlang.org/docs/native-arc-integration.html)).
@@ -314,7 +314,7 @@ o: "Framework owns\ncomponents and\nthe renderer" {
 
 **Framework-owned components, platform graphics.** Jetpack Compose does not create a `TextView` for each `Text`. A single `AndroidComposeView` hosts the whole composition, and Compose draws text and shapes itself through Android's hardware-accelerated graphics pipeline. It still uses the platform's text rendering, accessibility services and input system.
 
-**Framework-owned components and renderer.** Flutter and CMP on iOS paint everything with their own engine. You get identical pixels on every device and full control over every frame. In exchange, the framework has to reimplement platform behaviour: text selection handles, scroll physics, accessibility trees, keyboard handling and new design languages. Flutter's Cupertino widgets do not change when iOS changes. CMP 1.11 added an opt-in native `UIView`-based text input on iOS for exactly this reason ([CMP 1.11 notes](https://kotlinlang.org/docs/multiplatform/whats-new-compose-111.html)).
+**Framework-owned components and renderer.** Flutter and CMP on iOS paint everything with their own engine. You get identical pixels on every device and full control over every frame. In exchange, the framework has to reimplement platform behaviour: text selection handles, scroll physics, accessibility trees, keyboard handling and new design languages. Flutter's Cupertino widgets do not change when iOS changes. CMP 1.11 added an opt-in native `UIView`-based text input on iOS for this reason ([CMP 1.11 notes](https://kotlinlang.org/docs/multiplatform/whats-new-compose-111.html)).
 
 Answer to the Brain Power question: only **React Native** produces an Android `View` holding the text. Compose draws the text inside one host view, and Flutter paints it onto its surface.
 
@@ -328,7 +328,7 @@ Answer to the Brain Power question: only **React Native** produces an Android `V
 
 ## Calling into the platform
 
-Sooner or later shared code needs something only the OS has: the camera, biometrics, Keychain, a vendor SDK. How each stack crosses that boundary shapes its plugin ecosystem and its performance.
+Sooner or later shared code needs something only the OS has: the camera, biometrics, Keychain, a vendor SDK. How each stack crosses that boundary shapes its plugins and its performance.
 
 ```d2
 classes: {
@@ -389,8 +389,6 @@ kmp: "KMP" {
 
 ## Consequences for the rest of the book
 
-Knowing the runtime lets you predict behaviour that later chapters cover in detail.
-
 **Startup.** A native app starts its process and draws. A cross-platform app also has to load its runtime: the Hermes VM and bundle, or the Flutter engine and Dart snapshot. This shows up in cold start traces and is why "time to first frame" is a standard metric for these stacks.
 
 **App size.** Every engine ships inside your app. Flutter carries its engine and Impeller, React Native carries Hermes and its C++ core, and CMP on iOS carries Skia and the Kotlin/Native runtime.
@@ -403,10 +401,10 @@ Knowing the runtime lets you predict behaviour that later chapters cover in deta
 
 <NoDumbQuestions>
 <dt>Is React Native "native" then?</dt>
-<dd>Its UI is: the views on screen are platform views. Its logic is not: your code runs as JavaScript in Hermes. That is why it feels native for standard screens and why heavy JavaScript work can still cause jank.</dd>
+<dd>The views on screen are platform views, and your code runs as JavaScript in Hermes. That is why standard screens feel native and why heavy JavaScript work can still cause jank.</dd>
 
 <dt>Is Compose Multiplatform on iOS just Flutter written in Kotlin?</dt>
-<dd>On iOS the rendering approach is similar, since both draw with their own engine. The difference is everything around the UI: CMP compiles to native code that calls Apple frameworks directly, with no message channel, and it shares its UI API with Jetpack Compose on Android.</dd>
+<dd>On iOS the rendering approach is similar, since both draw with their own engine. Everything around the UI differs: CMP compiles to native code that calls Apple frameworks directly, with no message channel, and it shares its UI API with Jetpack Compose on Android.</dd>
 
 <dt>Does KMP replace Swift on iOS?</dt>
 <dd>No. A typical KMP app shares data and domain layers and keeps SwiftUI on iOS. With CMP you can share UI too, but the app entry point, Xcode project and platform integrations remain Swift.</dd>

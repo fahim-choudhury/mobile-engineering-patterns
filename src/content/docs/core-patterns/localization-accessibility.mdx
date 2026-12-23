@@ -19,7 +19,7 @@ A shop app built in English launches in Germany, Poland and Saudi Arabia. The bu
 - A VoiceOver user hears "button, button, image, button" on the product screen.
 - A user with large text enabled cannot see the price, which is cut off.
 
-The first four are localization bugs and the last two are accessibility bugs. They share a cause: the app was built for one user, with one language, one text size and working eyesight. This chapter treats both as the same job of adapting to settings the user chose at the OS level.
+The app was built for one user, with one language, one text size and working eyesight. Localization and accessibility both mean adapting to settings the user chose at the OS level.
 
 <BrainPower>
 English has two plural forms: "1 item" and "2 items". How many forms does a string need to be correct in Polish? In Arabic? In Japanese?
@@ -67,7 +67,7 @@ Answer to the Brain Power question: Polish needs four forms (one, few, many, oth
 
 ## A plural string in each stack
 
-The same job in each stack: show "1 item" or "5 items" in the cart, correct in every language.
+Each sample shows "1 item" or "5 items" in the cart, correct in every language.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -188,7 +188,7 @@ Language and region are separate settings. A user can run the phone in English w
 
 ## Accessibility: the pattern
 
-A screen reader does not look at pixels. It reads a second tree that the UI framework builds next to the visual one: the semantics tree, also called the accessibility tree. Each node says what an element is, what it is called and what state it is in. TalkBack on Android and VoiceOver on iOS walk that tree, and so do Switch Access, Voice Control and UI test frameworks.
+A screen reader reads a second tree that the UI framework builds next to the visual one: the semantics tree, also called the accessibility tree. Each node says what an element is, what it is called and what state it is in. TalkBack on Android and VoiceOver on iOS walk that tree, and so do Switch Access, Voice Control and UI test frameworks.
 
 ```d2
 classes: {
@@ -226,7 +226,7 @@ Native Android and iOS widgets produce their semantics nodes themselves. React N
 
 ## A labelled, grouped card in each stack
 
-The same job in each stack: an icon-only favourite button with a label, and a product card read as a single element.
+Each sample has an icon-only favourite button with a label, and a product card read as a single element.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -341,7 +341,7 @@ Compose Multiplatform uses the same semantics modifiers as Jetpack Compose. On i
 
 ## Text that grows
 
-The cut-off price and the truncated German button come from the same assumption: that text has a known size. Two settings break it at once, a longer translation and a larger font.
+The cut-off price and the truncated German button come from assuming that text has a known size. A longer translation and a larger font both break that.
 
 - Let text wrap to more lines before truncating. Truncate only secondary text, never a price or an action.
 - Let rows grow in height. A list row with a fixed height clips at large sizes.
@@ -361,7 +361,7 @@ The cut-off price and the truncated German button come from the same assumption:
 
 **Screenshot tests cover the matrix.** A snapshot test per screen at the largest font scale, in the longest language and in a right-to-left locale catches clipping in CI. The [testing chapter](/shipping/testing/) covers the tooling.
 
-**Build accessibility into the design system.** If the shared button, card and text field components have roles, labels, target sizes and contrast built in, feature teams get most of it without thinking. Review the remaining custom views with a screen reader before release.
+**Build accessibility into the design system.** If the shared button, card and text field components have roles, labels, target sizes and contrast built in, feature teams get most of it without extra work. Review the remaining custom views with a screen reader before release.
 
 **Automated checks find a minority of issues.** Scanners and lint rules catch missing labels, small targets and low contrast. They cannot tell whether a label makes sense, whether the reading order follows the layout, or whether a flow can be completed. Schedule manual passes with TalkBack and VoiceOver, and include users of assistive technology in testing when you can.
 

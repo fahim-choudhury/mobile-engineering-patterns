@@ -18,7 +18,7 @@ A meditation app adds a yearly subscription. The support inbox fills up:
 - A user got a refund from Apple in January and still has premium in June.
 - "I subscribed on my iPhone. Why is my Android tablet asking me to pay?"
 
-The payment sheet worked every time. The bugs are in what the app and backend did before and after it.
+All five bugs are in the app and backend code around the payment sheet.
 
 <BrainPower>
 A user buys premium on a phone without creating an account in your app. A year later they install the app on a new phone. How does the app find out that they paid?
@@ -260,7 +260,7 @@ active -> revoked
 | Your user ID on the record | `appAccountToken` | `obfuscatedExternalAccountId` |
 | Official server libraries | App Store Server Library for Swift, Java, Python and Node ([Node library](https://github.com/apple/app-store-server-library-node)) | Google API client libraries |
 
-Three of the opening bugs are missing rows of this table. The backend that expired a renewed subscription had no notifications. The user who kept premium after a refund was never revoked. The Android tablet could not know about an iPhone purchase, because the entitlement lived on the phone and not on the backend against an account. Google documents the full subscription lifecycle and which state grants access ([subscription lifecycle](https://developer.android.com/google/play/billing/lifecycle/subscriptions)).
+Several of the opening bugs are gaps in this table. The backend that expired a renewed subscription had no notifications. The user who kept premium after a refund was never revoked. The Android tablet could not know about an iPhone purchase, because the entitlement lived on the phone and not on the backend against an account. Google documents the full subscription lifecycle and which state grants access ([subscription lifecycle](https://developer.android.com/google/play/billing/lifecycle/subscriptions)).
 
 A notification can be lost or arrive out of order. Treat each one as a hint to fetch the current state from the store's API, and run a daily reconciliation for subscriptions close to their renewal date.
 
@@ -272,11 +272,11 @@ A notification can be lost or arrive out of order. Treat each one as a hint to f
 | Store test environment | Sandbox accounts, with shortened subscription periods ([testing with sandbox](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)) | License testers with test payment methods and shortened periods ([test your integration](https://developer.android.com/google/play/billing/test)) |
 | Beta | TestFlight purchases use the sandbox | Internal and closed test tracks |
 
-Test the paths that the happy path skips: the app killed while the sheet is open, a pending purchase approved later, a declined renewal, a refund, and a restore on a second device.
+Test the paths a successful purchase skips: the app killed while the sheet is open, a pending purchase approved later, a declined renewal, a refund, and a restore on a second device.
 
 ## Trade-offs and scale
 
-**Building against buying.** The client code is a few hundred lines per platform. The server is the larger part: two verification APIs, two notification formats, a state machine with grace periods and refunds, reconciliation, and analytics. Services such as RevenueCat, Adapty and Qonversion sell that server, for a share of revenue and a dependency on their uptime. Small teams usually buy. Teams with a payments backend already often build.
+**Building against buying.** The client code is a few hundred lines per platform. The server is the larger part: two verification APIs, two notification formats, a state machine with grace periods and refunds, reconciliation, and analytics. Services such as RevenueCat, Adapty and Qonversion sell that server, for a share of revenue and a dependency on their uptime. Buying suits a small team. Building is more reasonable if you already run a payments backend.
 
 **Entitlements across platforms.** With an account system, a subscription bought on any platform is an entitlement on the backend, and every client reads it. Store rules restrict how an app may mention or link to purchase options outside the store, and these rules differ by country and were changed by court rulings and regulation in 2025 and 2026. Check the current guideline text before adding a "subscribe on the web" link.
 

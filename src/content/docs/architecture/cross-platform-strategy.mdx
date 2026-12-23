@@ -17,7 +17,7 @@ A company has an Android app and an iOS app, six engineers on each. The reports 
 - The CTO reads a conference talk and asks why the company pays for everything twice.
 - An engineer proposes a rewrite in the stack they used at their last job. The estimate is four months. Nobody can say what happens to the roadmap in those four months.
 
-Every option here has a company that chose it and wrote about the result, and for every option another company wrote about leaving it. The decision depends on your app, your team and the year you make it in.
+Companies have published reasons both for adopting and for leaving these options. The decision depends on your app, your team and the year you make it in.
 
 <BrainPower>
 Take the last five features your team shipped. For each one, how much of the work was screens, how much was rules and data, and how much was platform integration such as push, widgets or payments? Which of the three would you least like to write twice?
@@ -30,7 +30,7 @@ Take the last five features your team shipped. For each one, how much of the wor
 - **Each layer has its own release cycle.** React Native, Flutter and Kotlin each ship several releases a year. Upgrading them is work a two-app native team does not have, in exchange for the work it saves.
 - **Your team already knows something.** Twelve engineers who know Kotlin and Swift are a different starting point from twelve who know React.
 - **The app already exists.** A new stack usually enters an app with years of code in it, and has to live beside that code for a long time.
-- **Apps outlive decisions.** The stack you pick will be maintained by people who were not in the meeting.
+- **The choice lasts for years.** Engineers who join later will maintain the stack you pick.
 
 ## The pattern
 
@@ -97,12 +97,12 @@ Staying native on both platforms is a strategy too. The sharing moves from code 
 | One written spec and one set of acceptance tests per feature | Both teams build the same behaviour |
 | [Server-driven UI](/architecture/server-driven-ui/) for screens that change weekly | Layout changes ship to both platforms at once |
 
-From an Android team's seat, Kotlin Multiplatform is the smallest step away from this. The shared module is a Gradle module written in the language you already use, and the Android app does not change its UI or its build.
+For an Android team, Kotlin Multiplatform is the smallest step away from this. The shared module is a Gradle module written in the language you already use, and the Android app does not change its UI or its build.
 </TabItem>
 <TabItem label="iOS">
 The table in the Android tab applies unchanged. Two native apps share a schema, server-side rules, design tokens and specs.
 
-From an iOS team's seat, the direction of sharing can also be reversed. Swift 6.3 includes the first official Swift SDK for Android, so Swift packages with models and rules can be compiled for Android and called from Kotlin through JNI ([Swift 6.3 released](https://www.swift.org/blog/swift-6.3-released/)). The SDK is new, and the tooling around it is younger than Kotlin Multiplatform's. Treat it as an option for a team whose shared code already exists in Swift.
+For an iOS team, the direction of sharing can also be reversed. Swift 6.3 includes the first official Swift SDK for Android, so Swift packages with models and rules can be compiled for Android and called from Kotlin through JNI ([Swift 6.3 released](https://www.swift.org/blog/swift-6.3-released/)). The SDK is new, and the tooling around it is younger than Kotlin Multiplatform's. Treat it as an option for a team whose shared code already exists in Swift.
 
 A Kotlin Multiplatform module arrives in Xcode as a framework, and the SwiftUI code stays yours. The KMP tab shows the call.
 </TabItem>
@@ -160,7 +160,7 @@ An app that is half migrated has three platforms: Android, iOS and the new stack
 | Shopify, 2020 to 2025 | Moved every app to React Native, then to its New Architecture | Build features once, move engineers between platforms ([migration post](https://shopify.engineering/react-native-new-architecture)) |
 | Shopify, September 2026 | Moving every app back to Swift and Kotlin | Coding agents lowered the cost of building a feature twice, while the benefits of building directly on each platform remained ([post](https://shopify.engineering/back-to-native)) |
 
-Shopify's two decisions used the same reasoning six years apart. In 2020 the cost of writing everything twice was the deciding factor. In 2026 the company measured that cost again with coding agents doing much of the implementation, and it had dropped. The same post calls React Native "an excellent framework" and says the React Native apps were fast. The inputs changed, and the answer changed with them.
+Shopify's two decisions used the same reasoning six years apart. In 2020 the cost of writing everything twice was the deciding factor. In 2026 the company measured that cost again with coding agents doing much of the implementation, and it had dropped. The same post calls React Native "an excellent framework" and says the React Native apps were fast.
 
 ## Trade-offs and scale
 
@@ -182,13 +182,13 @@ Shopify's two decisions used the same reasoning six years apart. In 2020 the cos
 
 <NoDumbQuestions>
 <dt>Which stack is the fastest?</dt>
-<dd>For typical screens, all of them reach the frame rate of the display on current phones. The differences show up at startup, in memory and in app size, where every shared-UI stack adds its runtime (see [performance and app size](/shipping/performance/)). Measure your hardest screen on a slow device.</dd>
+<dd>It depends on the screen and the phone. The differences show up at startup, in memory and in app size, where every shared-UI stack adds its runtime (see [performance and app size](/shipping/performance/)). Measure your hardest screen on a slow device.</dd>
 
 <dt>Can one app use two cross-platform stacks?</dt>
 <dd>It can, and each one adds a runtime, a build step and a boundary. Teams that do this are usually in the middle of a migration.</dd>
 
 <dt>Does Kotlin Multiplatform mean iOS engineers must write Kotlin?</dt>
-<dd>Someone on the iOS side has to read it and debug into it. Whether iOS engineers write it is a team choice. Teams where they do report fewer handoffs. Teams where they do not need a clear owner for the shared module's iOS-facing API.</dd>
+<dd>Someone on the iOS side has to read it and debug into it. Whether iOS engineers write it is a team choice. If they do not, the shared module's iOS-facing API needs a clear owner.</dd>
 
 <dt>Is a WebView app still an option?</dt>
 <dd>For content and forms, yes, and it shares code with a web product. It gives up native scrolling, navigation and much of the platform integration. See the Capacitor line in the sidebar.</dd>

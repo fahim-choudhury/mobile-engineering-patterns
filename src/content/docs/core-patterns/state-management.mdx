@@ -17,15 +17,13 @@ A shopping app ships a cart, and the first week brings these bug reports:
 - A user double-taps "Place order" and is charged twice.
 - After rotating the phone, the "Added to cart" message appears again.
 
-Each bug is a state bug. The first has two copies of the same fact. The second allows a combination of values that should not exist. The third lets a second event in while the first is still being handled. The fourth stores a one-time event as if it were lasting state.
-
 <BrainPower>
 A screen keeps three booleans: `isLoading`, `hasError` and `hasData`. Three booleans allow eight combinations. How many of the eight should the screen ever show? The answer is in the "Make impossible states unrepresentable" section.
 </BrainPower>
 
 ## Constraints on a phone
 
-[Rendering models and declarative UI](/foundations/declarative-ui/) covered the rule that the UI is a function of state. This chapter is about the state itself: who owns it, who may change it and how long it lives. A phone adds constraints a web page does not have.
+[Rendering models and declarative UI](/foundations/declarative-ui/) covered the rule that the UI is a function of state. The state itself raises further questions: who owns it, who may change it and how long it lives. A phone adds constraints a web page does not have.
 
 - **Several screens are alive at once.** The back stack keeps the product list in memory under the product detail, under the cart. All three show the cart count.
 - **Screens are destroyed and rebuilt.** Rotation, a theme change or process death rebuilds the UI, and the state has to survive or be restored ([app lifecycle](/foundations/app-lifecycle/)).
@@ -62,7 +60,7 @@ o3: "Owner: an app-wide\nstore or repository" { class: box }
 o4: "Owner: the server.\nThe app keeps\na cache" { class: box }
 ```
 
-Most state bugs come from putting state in the wrong column. The cart badge bug is app state that two screens each kept as screen state. Server state is the column teams most often get wrong: a product list is a cached copy of data the server owns, so it needs freshness rules and refetching, which a plain store does not provide. [Networking and the data layer](/core-patterns/networking/) covers that cache.
+The cart badge bug is app state that two screens each kept as screen state. A product list is server state: a cached copy of data the server owns, so it needs freshness rules and refetching, which a plain store does not provide. [Networking and the data layer](/core-patterns/networking/) covers that cache.
 
 ## The pattern
 
@@ -93,7 +91,7 @@ This loop is called unidirectional data flow (UDF). Android's architecture guide
 
 ## A cart in each stack
 
-The same state holder in each stack: a cart with lines, a derived item count and one event, "add product".
+Each state holder keeps a cart with lines, a derived item count and one event, "add product".
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -172,7 +170,7 @@ function CartBadge() {
   return <Badge>{count}</Badge>;
 }
 ```
-React splits the job across several tools. `useState` and `useReducer` hold element and screen state ([extracting state logic into a reducer](https://react.dev/learn/extracting-state-logic-into-a-reducer)). App state goes in a store outside the component tree: the sample uses Zustand 5 ([docs](https://zustand.docs.pmnd.rs/)), and large teams often pick Redux Toolkit for its strict conventions ([Redux Toolkit](https://redux-toolkit.js.org/)). Server state goes in TanStack Query, which is a cache with refetching, not a store ([TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview)). React Context passes a value down the tree without props, but every consumer re-renders when the value changes, so it suits values that rarely change, such as the theme.
+React splits the job across several tools. `useState` and `useReducer` hold element and screen state ([extracting state logic into a reducer](https://react.dev/learn/extracting-state-logic-into-a-reducer)). App state goes in a store outside the component tree: the sample uses Zustand 5 ([docs](https://zustand.docs.pmnd.rs/)), and Redux Toolkit is the option with stricter conventions ([Redux Toolkit](https://redux-toolkit.js.org/)). Server state goes in TanStack Query, which is a cache with refetching, not a store ([TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview)). React Context passes a value down the tree without props, but every consumer re-renders when the value changes, so it suits values that rarely change, such as the theme.
 </TabItem>
 <TabItem label="Flutter">
 ```dart
@@ -228,7 +226,7 @@ fun CartScreen(viewModel: CartViewModel = viewModel { CartViewModel(orders) }) {
     CartContent(state, onAdd = viewModel::onAddTapped)
 }
 ```
-The Jetpack `ViewModel` and `StateFlow` are multiplatform, so the Android code moves to `commonMain` as it is. On non-JVM targets, `viewModel()` needs an explicit factory lambda because there is no reflection to construct the class ([common ViewModel](https://kotlinlang.org/docs/multiplatform/compose-viewmodel.html)). With a SwiftUI front end, Swift has to observe the Kotlin `StateFlow`. That goes through SKIE, KMP-NativeCoroutines or Swift export, with the limits described in [concurrency](/foundations/concurrency/). Many teams wrap the shared ViewModel in a small `@Observable` Swift class so the views stay ordinary SwiftUI.
+The Jetpack `ViewModel` and `StateFlow` are multiplatform, so the Android code moves to `commonMain` as it is. On non-JVM targets, `viewModel()` needs an explicit factory lambda because there is no reflection to construct the class ([common ViewModel](https://kotlinlang.org/docs/multiplatform/compose-viewmodel.html)). With a SwiftUI front end, Swift has to observe the Kotlin `StateFlow`. That goes through SKIE, KMP-NativeCoroutines or Swift export, with the limits described in [concurrency](/foundations/concurrency/). Wrapping the shared ViewModel in a small `@Observable` Swift class keeps the views ordinary SwiftUI.
 </TabItem>
 </Tabs>
 
@@ -264,9 +262,7 @@ Disabling the button in the UI alone is not enough. Two taps can arrive in the s
 
 ## One-time events
 
-"Show a snackbar" and "navigate to the receipt" happen once. If they are stored in state with nothing clearing them, they replay whenever the UI is rebuilt, which is the rotation bug from the opening.
-
-There are two common designs.
+"Show a snackbar" and "navigate to the receipt" happen once. If they are stored in state with nothing clearing them, they replay whenever the UI is rebuilt, which is the rotation bug.
 
 - **Event as state, acknowledged.** The state holds `userMessage: String?`. The UI shows it and calls `messageShown()`, and the holder sets it back to `null`. Nothing is lost if the UI is in the background when the event happens. Android's guidance recommends this design ([UI events](https://developer.android.com/topic/architecture/ui-layer/events)).
 - **A separate event stream.** The holder exposes a stream of effects next to the state (a `Channel` in Kotlin, an `AsyncStream` in Swift, a `BlocListener` in Flutter). The code is shorter. An event sent while nobody is collecting can be dropped unless the stream buffers it.
@@ -279,7 +275,7 @@ Don't let the UI navigate "when `isLoggedIn` becomes true" without consuming the
 
 **Local first, lift when shared.** Keep state as close to its only user as possible. Lift it to a screen holder when a sibling needs it, and to app scope when several screens need it. A global store that holds whether one dropdown is open makes every change harder to trace.
 
-**Methods or a single reducer.** A ViewModel with methods (MVVM) is the least code. A single `reduce(state, event)` function (MVI, Redux, Bloc, TCA) costs an event type and more ceremony per feature. In return, every change passes one place, so you can log every event, replay a bug report and test the reducer as a pure function. Teams with many engineers on one feature tend to accept that cost for the consistency.
+**Methods or a single reducer.** A ViewModel with methods (MVVM) is the least code. A single `reduce(state, event)` function (MVI, Redux, Bloc, TCA) costs an event type and more ceremony per feature. In return, every change passes one place, so you can log every event, replay a bug report and test the reducer as a pure function. The cost is easier to justify when many engineers work on one feature.
 
 **Coarse state causes wide updates.** One big state object is easy to reason about. Whether a change to one field redraws everything depends on the stack: Compose skips composables whose inputs are equal, SwiftUI's `@Observable` tracks per property, and React and Riverpod need selectors as in the samples above ([declarative UI](/foundations/declarative-ui/)).
 
@@ -292,7 +288,7 @@ Don't let the UI navigate "when `isLoggedIn` becomes true" without consuming the
 <dd>It is the same loop with a stricter rule. In MVVM the UI calls methods on the state holder. In MVI it sends event objects to one entry point, and one function computes the next state. The data flow has the same direction in both.</dd>
 
 <dt>Do I need Redux in a React Native app?</dt>
-<dd>Not by default. Once server data moves into a query cache, the remaining app state is often small enough for a few Zustand stores or `useReducer` with context. Redux Toolkit earns its place when you want its DevTools, middleware and enforced conventions across a large team.</dd>
+<dd>Not by default. Once server data moves into a query cache, the remaining app state is often small enough for a few Zustand stores or `useReducer` with context. Redux Toolkit is worth adding when you want its DevTools, middleware and enforced conventions across a large team.</dd>
 
 <dt>Is two-way binding a violation of unidirectional flow?</dt>
 <dd>A text field bound with `$text` in SwiftUI or a controlled `TextInput` in React is a shorthand for "state down, change event up" on one property. It stays one-way as long as the bound property has one owner.</dd>
@@ -301,7 +297,7 @@ Don't let the UI navigate "when `isLoggedIn` becomes true" without consuming the
 <dd>A screen with logic, loading or data from a repository should have a state holder. A static screen or a small dialog does fine with local state.</dd>
 
 <dt>Does the React Compiler change any of this?</dt>
-<dd>It changes how much you memoize by hand, and it leaves ownership alone. React Compiler 1.0 memoizes components and hooks at build time (<a href="https://react.dev/blog/2025/10/07/react-compiler-1">release post</a>). Which component or store owns a piece of state is still your decision.</dd>
+<dd>It changes how much you memoize by hand. React Compiler 1.0 memoizes components and hooks at build time (<a href="https://react.dev/blog/2025/10/07/react-compiler-1">release post</a>). Which component or store owns a piece of state is still your decision.</dd>
 </NoDumbQuestions>
 
 ## Translation table

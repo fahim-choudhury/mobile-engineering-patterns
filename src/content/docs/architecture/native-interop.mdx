@@ -224,7 +224,7 @@ A shared Kotlin module is consumed by Swift, which is an interop boundary of its
 | `sealed class` | Class hierarchy without exhaustive `switch` | `enum` |
 | Top-level function | Method on a generated `FileKt` class | Module-level function |
 
-The Objective-C column is from the [interop reference](https://kotlinlang.org/docs/native-objc-interop.html), the Swift export column from its [documentation](https://kotlinlang.org/docs/native-swift-export.html) and the [Kotlin 2.4.0 notes](https://kotlinlang.org/docs/whatsnew24.html). Until Swift export is stable, many teams add [SKIE](https://skie.touchlab.co/), a compiler plugin that generates Swift wrappers for flows, suspend functions and sealed classes on top of the Objective-C export.
+The Objective-C column is from the [interop reference](https://kotlinlang.org/docs/native-objc-interop.html), the Swift export column from its [documentation](https://kotlinlang.org/docs/native-swift-export.html) and the [Kotlin 2.4.0 notes](https://kotlinlang.org/docs/whatsnew24.html). Until Swift export is stable, you can add [SKIE](https://skie.touchlab.co/), a compiler plugin that generates Swift wrappers for flows, suspend functions and sealed classes on top of the Objective-C export.
 
 ## Trade-offs and scale
 
@@ -284,7 +284,6 @@ A Flutter app shows a live camera preview and runs a vendor's barcode SDK on eac
 5. Define the interface in Pigeon or with JNIgen and FFIgen, with one error type for "permission denied", "camera busy" and "SDK error".
 6. Test the Dart code against a fake that emits barcodes, and run one device test per platform for the native implementation.
 
-The same redesign applies to React Native and Compose Multiplatform. The rule is that the loop and the large data stay on one side.
 </Fragment>
 </Exercise>
 

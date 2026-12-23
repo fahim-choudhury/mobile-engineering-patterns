@@ -18,8 +18,6 @@ A security review of a ticketing app returns five findings:
 - The crash reports contain customers' email addresses, taken from a URL in the breadcrumbs.
 - The store submission was rejected: an analytics SDK reads the advertising ID, and the privacy declaration says the app collects nothing.
 
-None of these needed a skilled attacker. Each came from treating the phone as a place the developer controls.
-
 <BrainPower>
 You ship an API key inside the app. The code is obfuscated and the key is XOR-ed with a constant. Who can read the key, with what tools, and how long does it take them?
 </BrainPower>
@@ -29,7 +27,7 @@ You ship an API key inside the app. The code is obfuscated and the key is XOR-ed
 - **The binary is public.** Anyone can download the app, unpack it and read its code and resources. Kotlin and Java bytecode decompile to readable source. Swift and Dart machine code can be disassembled. A JavaScript bundle, bytecode or not, can be dumped. Obfuscation renames things and slows the reader down.
 - **The device belongs to the user.** On a rooted or jailbroken phone, the user can read the app's files, attach a debugger, change memory and replace functions at runtime. They can also install their own certificate authority and watch the app's HTTPS traffic through a proxy.
 - **The device gets lost.** A phone left in a taxi holds whatever the app stored.
-- **Other apps are neighbours.** Any app can send your app a deep link or an intent ([navigation](/core-patterns/navigation/#links-from-outside-the-app)). The clipboard, screenshots and the app switcher preview are shared surfaces.
+- **Other apps can reach yours.** Any app can send your app a deep link or an intent ([navigation](/core-patterns/navigation/#links-from-outside-the-app)). The clipboard, screenshots and the app switcher preview are shared surfaces.
 - **The stores and the law ask for declarations.** Both stores require you to state what data the app and its SDKs collect, and privacy laws require consent for some of it.
 
 This answers the Brain Power question. Everyone with the app can read the key. The fast way skips the obfuscation entirely: run the app behind a proxy and read the key from the request it sends. It takes minutes.
@@ -224,7 +222,7 @@ On Android, the Play Integrity API returns a verdict about the app binary, the d
 | Account deletion | Required if the app creates accounts ([Play account deletion](https://support.google.com/googleplay/android-developer/answer/13327111)) | Required if the app creates accounts ([guideline 5.1.1(v)](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)) |
 | Age signals | Play Age Signals API, in beta ([Age Signals](https://developer.android.com/google/play/age-signals/use-age-signals-api)) | Declared Age Range API ([Declared Age Range](https://developer.apple.com/documentation/declaredagerange)) |
 
-You are responsible for what third-party SDKs in your app collect. The rejected submission in the opening is the usual case: an SDK was added, and nobody updated the declaration. Review the forms whenever a dependency is added or upgraded. Age assurance rules are new in several jurisdictions in 2026 and are changing, so check Apple's and Google's current guidance before building on them ([Apple age assurance Q&A](https://developer.apple.com/support/age-assurance/)).
+You are responsible for what third-party SDKs in your app collect. The rejected submission is an example: an SDK was added, and nobody updated the declaration. Review the forms whenever a dependency is added or upgraded. Age assurance rules are new in several jurisdictions in 2026 and are changing, so check Apple's and Google's current guidance before building on them ([Apple age assurance Q&A](https://developer.apple.com/support/age-assurance/)).
 
 ## Trade-offs and scale
 
@@ -236,7 +234,7 @@ You are responsible for what third-party SDKs in your app collect. The rejected 
 
 **WebViews widen the surface.** A WebView that loads remote content and exposes a JavaScript bridge gives that content access to native functions. Load only your own origins, keep the bridge small, and open other sites in the system browser tab.
 
-**Dependencies run as you.** Every SDK has your app's permissions, network access and storage. Pin versions with lockfiles, review what a new SDK does, remove the ones nobody uses, and watch the SDK Index and security advisories.
+**Dependencies run with your permissions.** Every SDK gets your app's network access and storage too. Pin versions with lockfiles, review what a new SDK does, remove the ones nobody uses, and watch the SDK Index and security advisories.
 
 **Shared surfaces.** Mark screens with card numbers or one-time codes as secure so they are left out of screenshots and the app switcher: `FLAG_SECURE` on Android, and covering the content when the scene becomes inactive on iOS. Clear the clipboard after copying a secret, or mark it sensitive.
 
@@ -244,7 +242,7 @@ You are responsible for what third-party SDKs in your app collect. The rejected 
 
 <NoDumbQuestions>
 <dt>Is obfuscation pointless then?</dt>
-<dd>It is useful and limited. R8 or a commercial obfuscator makes reverse engineering slower and shrinks the app. It never turns a secret in the binary into a secret.</dd>
+<dd>It is useful and limited. R8 or a commercial obfuscator makes reverse engineering slower and shrinks the app. It does not make a value in the binary secret.</dd>
 
 <dt>Where does the Google Maps or Firebase key go?</dt>
 <dd>In the app, because the SDK needs it on the device. Restrict it in the provider's console to your package name and signing certificate or bundle ID, and to the specific APIs. For Firebase, add App Check so only your app can use the backend resources.</dd>

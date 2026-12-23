@@ -16,7 +16,7 @@ A product search screen ships with these bug reports in its first week:
 - A user types "sho" and sees results for "sh". The request for "sh" was slower and its response arrived last.
 - A user leaves the screen during a search, and the response updates a screen that no longer exists.
 
-The first bug blocks the UI thread, the second is a race, and the third is a missing cancellation. Every stack in this book has tools for all of them, under different names.
+Every stack in this book has tools for a blocked UI thread, a race and a missing cancellation, under different names.
 
 <BrainPower>
 A button handler runs `await parseCatalog(text)`. `parseCatalog` is declared `async` (or `suspend` in Kotlin), and its body is a plain loop that takes 300 ms. In which of Kotlin, Swift, JavaScript and Dart does the UI stay responsive during those 300 ms? The answer is at the end of the "Load, parse, show" section.
@@ -51,7 +51,7 @@ Apple's tools report a hang when the main thread is unavailable for 250 ms or mo
 
 ## Waiting and working are different problems
 
-Slow operations come in two kinds, and they need different fixes.
+I/O-bound and CPU-bound work need different fixes.
 
 - **I/O-bound** work waits for something else: a server, a disk, a database. The thread has nothing to do in the meantime.
 - **CPU-bound** work computes: parsing, sorting, image decoding, encryption. The thread is busy the whole time.
@@ -120,7 +120,7 @@ Cancelling a scope cancels everything below it.
 
 ## Load, parse, show
 
-The same job in each stack: fetch a product list, parse it off the UI thread, show it, and stop if the screen closes.
+Each sample fetches a product list, parses it off the UI thread, shows it, and stops if the screen closes.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -259,7 +259,7 @@ Enabling Swift 6.2's "Approachable Concurrency" build setting in an existing pro
 
 ## Cancellation and the stale response
 
-The search bug from the opening needs "latest wins": when a new query starts, the previous one is cancelled or its result is ignored.
+The stale search result needs "latest wins": when a new query starts, the previous one is cancelled or its result is ignored.
 
 ```d2
 classes: {
@@ -337,7 +337,7 @@ A single thread does not remove ordering bugs. The stale search response happene
 <dd>No. Every hop costs time, UI objects can only be touched on the UI thread anyway, and more threads mean more shared state to protect. Move work that waits or computes for longer than a frame.</dd>
 
 <dt>Do I still need Grand Central Dispatch on iOS?</dt>
-<dd>You need to read it, because older code and many SDKs use `DispatchQueue.main.async`. New code uses Swift Concurrency, where the compiler checks what GCD left to discipline.</dd>
+<dd>You need to read it, because older code and many SDKs use `DispatchQueue.main.async`. New code uses Swift Concurrency, where the compiler checks for data races that GCD leaves to the programmer.</dd>
 
 <dt>I found a tutorial using React Native's `InteractionManager`. Is that current?</dt>
 <dd>No. It was deprecated and then removed in React Native 0.87. The release notes point to `requestIdleCallback` instead.</dd>

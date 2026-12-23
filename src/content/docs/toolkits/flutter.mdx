@@ -119,7 +119,7 @@ Add `--obfuscate --split-debug-info=<dir>` to release builds only together with 
 
 - Mark widgets and constructors `const` where possible. The linter suggests it, and it lets Flutter skip rebuilding them ([performance best practices](https://docs.flutter.dev/perf/best-practices)).
 - Keep `build` methods free of work. They run often, and anything slow in them drops frames ([declarative UI](/foundations/declarative-ui/)).
-- Decide on one state management approach for the app and write it down. Mixing three is the usual cause of a hard-to-follow Flutter codebase.
+- Decide on one state management approach for the app and write it down. Mixing several makes the codebase hard to follow.
 - Test on both platforms each sprint. A plugin can behave differently on iOS and Android, and permission setup is separate for each.
 - Upgrade Flutter soon after each stable release and run `dart fix --apply`. Deprecations are removed after a published period ([breaking changes](https://docs.flutter.dev/release/breaking-changes)).
 

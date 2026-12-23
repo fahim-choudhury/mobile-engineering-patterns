@@ -56,7 +56,7 @@ c: "Server composes\nrows, columns,\ntext and images" { class: c }
 d: "Server sends a\nscript or bundle\nthe app executes" { class: d }
 ```
 
-Most production systems sit in the second column, and this chapter describes that one. The third column gives the server more freedom and moves design-system decisions out of the app. The fourth is over-the-air updates for React Native or a WebView, and it is the column the store rules are about.
+This chapter describes the second column. The third column gives the server more freedom and moves design-system decisions out of the app. The fourth is over-the-air updates for React Native or a WebView, and it is the column the store rules are about.
 
 1. **Ship a catalog.** The app contains a fixed set of components built with its normal UI toolkit: banner, product row, order list, and so on. Each has a name and a typed set of properties.
 2. **The server sends a tree of component descriptions.** Each node has a `type`, properties and optional actions. The response is data.
@@ -289,11 +289,11 @@ Lyft's engineers describe the same problem as "capabilities": which components e
 | `rfw` | Layout primitives for Flutter | Maintained by the Flutter team |
 | A2UI | A protocol for AI agents to describe UI from a client's catalog | Version 0.9.1 is the production release, 1.0 is a candidate ([specification](https://a2ui.org/specification/v1.0-a2ui/)) |
 
-A2UI applies the same pattern to a different author. An agent, in place of a screen service, emits component descriptions, and the client renders only what its catalog contains. The safety argument is identical: the response is data, checked against a catalog the app shipped with.
+A2UI applies the same pattern to a different author. An agent, in place of a screen service, emits component descriptions, and the client renders only what its catalog contains. It is safe for the same reason: the response is data, checked against a catalog the app shipped with.
 
 ## Trade-offs and scale
 
-**Use it for a few screens.** Home, campaign pages, onboarding and settings menus change often and are mostly lists of cards. A checkout flow, an editor or a camera screen has interaction logic that does not fit a list of sections. Most large apps are a mix.
+**Use it for a few screens.** Home, campaign pages, onboarding and settings menus change often and are mostly lists of cards. A checkout flow, an editor or a camera screen has interaction logic that does not fit a list of sections. One app can use both approaches.
 
 **A design system comes first.** The catalog is a list of well-defined components with fixed properties. Without that, each team asks for one more property until `banner` has forty.
 
@@ -351,7 +351,7 @@ Your catalog is at version 7 with `banner`, `productRow` and `orderList`. Produc
 5. Roll the screen service change out in stages and watch decode failures and the home screen's error rate per app version.
 6. When the sale ends, remove the section from the response. No release is needed, and the component stays in the catalog for next time.
 
-If 4.3 slips, nothing breaks: every client gets the banner. That independence from the release date is what the fallback rule buys.
+If 4.3 slips, nothing breaks: every client gets the banner.
 </Fragment>
 </Exercise>
 

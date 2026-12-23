@@ -215,7 +215,7 @@ data class AppVersion(val major: Int, val minor: Int, val patch: Int) : Comparab
         compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch })
 }
 ```
-The comparison and the policy are plain Kotlin, which is the kind of code a shared module is for: one implementation, one set of tests, the same answer on both platforms. Reading the installed version and starting the update are platform calls behind an interface: Play in-app updates in `androidMain`, a store URL in `iosMain`.
+The comparison and the policy are plain Kotlin, which suits a shared module: one implementation and one set of tests give both platforms the same answer. Reading the installed version and starting the update are platform calls behind an interface: Play in-app updates in `androidMain`, a store URL in `iosMain`.
 </TabItem>
 </Tabs>
 
@@ -232,13 +232,13 @@ Compare versions as numbers. As strings, "4.10.0" sorts before "4.9.0", and the 
 | Requests per endpoint per app version | Backend logs |
 | Revenue per app version | Analytics joined with orders |
 
-A version is cheap to keep when it uses the same endpoints as newer ones. It becomes expensive when it needs its own code path on the backend, depends on a third-party service that is shutting down, or has a security flaw. Those are the reasons to raise the minimum. A small share of users can still be many people: 1% of a million users is 10,000 customers who see a wall the next morning.
+A version is cheap to keep when it uses the same endpoints as newer ones. It becomes expensive when it needs its own code path on the backend, depends on a third-party service that is shutting down, or has a security flaw. Raise the minimum when that happens. A small share of users can still be many people: 1% of a million users is 10,000 customers who get the blocking screen.
 
 ## Trade-offs and scale
 
-**Prompting against blocking.** A dismissible prompt costs little and moves most users within a few weeks. A blocking screen moves everyone who can update and loses some of those who cannot or will not. Keep blocking for security fixes, legal requirements and data corruption.
+**Prompting against blocking.** A dismissible prompt costs little, and users can ignore it. A blocking screen moves everyone who can update and shuts out those who cannot. Keep blocking for security fixes, legal requirements and data corruption.
 
-**The minimum OS decision.** Raising the minimum OS version removes old-OS workarounds from the codebase and freezes some users on their current app version. Those users are then the long tail of this chapter. Decide with the OS share of your own users, which often differs from the global numbers.
+**The minimum OS decision.** Raising the minimum OS version removes old-OS workarounds from the codebase and freezes some users on their current app version. Those users join the long tail. Decide with the OS share of your own users, which often differs from the global numbers.
 
 **Data migrations skip versions.** A user can update from 2.3 straight to 5.0. Local database migrations must run in sequence from any old schema ([migrations](/core-patterns/persistence/#migrations)), and the tests should include the oldest version you still let upgrade.
 

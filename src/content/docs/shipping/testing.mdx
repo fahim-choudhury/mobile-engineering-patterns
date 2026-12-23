@@ -17,7 +17,7 @@ Two teams work on the same banking app.
 - Before each release, four people spend two days tapping through a spreadsheet of 300 manual checks.
 - A test that passed on the emulator fails on a Samsung phone, where the keyboard covers the button.
 
-Both teams test a lot. Neither can answer the question a test suite exists for: is this build safe to roll out?
+Neither team can say whether a build is safe to roll out.
 
 <BrainPower>
 You may run ten end-to-end tests on every pull request, and no more. Which ten user journeys in your app get them? What happens to everything else?
@@ -29,7 +29,7 @@ You may run ten end-to-end tests on every pull request, and no more. Which ten u
 - **You cannot own every device.** Screen sizes, OS versions and manufacturer changes multiply. A device farm runs tests on real hardware and is slow and billed by the minute.
 - **The OS controls the hard parts.** Permission dialogs, push delivery, process death, backgrounding and low memory are the source of many real bugs and the hardest things to script.
 - **iOS tests need a Mac.** macOS CI runners cost more than Linux ones, which limits how many simulator tests a team can afford per pull request.
-- **A release cannot be recalled.** A bug found after rollout takes days to fix for everyone ([releases you can't roll back](/shipping/releases/)). This raises the value of tests. Staged rollouts and flags are the second net, so tests do not have to catch everything.
+- **A release cannot be recalled.** A bug found after rollout takes days to fix for everyone ([releases you can't roll back](/shipping/releases/)). This raises the value of tests. Staged rollouts and flags also limit the damage, so tests do not have to catch everything.
 
 ## The pattern
 
@@ -77,7 +77,7 @@ A fake is a small working implementation: a repository backed by a list in memor
 
 ## A state holder test in each stack
 
-The same test in each stack: given a repository with one order, the orders screen ends up showing it.
+Each test starts from a repository with one order and checks that the orders screen ends up showing it.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -170,7 +170,7 @@ void main() {
   });
 }
 ```
-Flutter's test tool has three layers built in: unit tests, widget tests and integration tests ([testing Flutter apps](https://docs.flutter.dev/testing/overview)). A widget test builds real widgets in a headless environment on the development machine, with a fake clock that the test advances with `pump`. Because Flutter draws its own pixels, the same environment can render an image, and `matchesGoldenFile` compares it with a stored one ([matchesGoldenFile](https://api.flutter.dev/flutter/flutter_test/matchesGoldenFile.html)). The `integration_test` package runs the same `WidgetTester` API against the full app on a device ([integration tests](https://docs.flutter.dev/testing/integration-tests)).
+Flutter's test tool has unit, widget and integration tests built in ([testing Flutter apps](https://docs.flutter.dev/testing/overview)). A widget test builds real widgets in a headless environment on the development machine, with a fake clock that the test advances with `pump`. Because Flutter draws its own pixels, the same environment can render an image, and `matchesGoldenFile` compares it with a stored one ([matchesGoldenFile](https://api.flutter.dev/flutter/flutter_test/matchesGoldenFile.html)). The `integration_test` package runs the same `WidgetTester` API against the full app on a device ([integration tests](https://docs.flutter.dev/testing/integration-tests)).
 </TabItem>
 <TabItem label="KMP / CMP">
 ```kotlin
@@ -240,11 +240,11 @@ Gradle Managed Devices let the build create and run emulators with a fixed confi
 
 ## Trade-offs and scale
 
-**The pyramid's shape is a cost argument.** A logic bug caught by a unit test costs milliseconds per run. The same bug caught end-to-end costs minutes and fails for other reasons too. Move a check down a layer whenever a lower layer can express it.
+**Layers differ in cost.** A logic bug caught by a unit test costs milliseconds per run. The same bug caught end-to-end costs minutes and fails for other reasons too. Move a check down a layer whenever a lower layer can express it.
 
-**End-to-end tests against a real backend.** A staging backend makes tests realistic and flaky, since test data drifts and other teams deploy to it. A fake backend with recorded responses is stable and can drift from the real API. Many teams run journeys against a fake on pull requests and against staging nightly, and add contract tests between app and backend ([old app versions](/shipping/old-versions/)).
+**End-to-end tests against a real backend.** A staging backend makes tests realistic and flaky, since test data drifts and other teams deploy to it. A fake backend with recorded responses is stable and can drift from the real API. Run journeys against a fake on pull requests and against staging nightly, and add contract tests between app and backend ([old app versions](/shipping/old-versions/)).
 
-**Test the states the OS creates.** Process death and restore ([app lifecycle](/foundations/app-lifecycle/)), a denied permission, no network, rotation and large font size cause a large share of production bugs. Android's "Don't keep activities" developer option and `StateRestorationTester` in Compose cover restore. Screenshot tests cover font size and rotation cheaply.
+**Test the states the OS creates.** Process death and restore ([app lifecycle](/foundations/app-lifecycle/)), a denied permission, no network, rotation and large font size are easy to miss in a normal test run. Android's "Don't keep activities" developer option and `StateRestorationTester` in Compose cover restore. Screenshot tests cover font size and rotation cheaply.
 
 **Flags double paths.** Test a flagged feature with the flag on and off through the injected flag interface, and remove the old path's tests with the flag ([feature flags](/shipping/feature-flags/)).
 
@@ -252,7 +252,7 @@ Gradle Managed Devices let the build create and run emulators with a fixed confi
 
 **Large codebases.** With hundreds of modules, running everything on each pull request is too slow. Build tools can select the tests affected by a change from the module graph ([modularization](/core-patterns/dependency-injection/#modularization-the-pattern)), and device tests are split across parallel emulators.
 
-**Accessibility checks ride along.** Compose UI tests can run automated accessibility checks, XCUITest has `performAccessibilityAudit()`, and Flutter has `meetsGuideline` ([localization and accessibility](/core-patterns/localization-accessibility/)). Tests that find elements by role and label also fail when the labels are missing.
+**Accessibility checks fit in UI tests.** Compose UI tests can run automated accessibility checks, XCUITest has `performAccessibilityAudit()`, and Flutter has `meetsGuideline` ([localization and accessibility](/core-patterns/localization-accessibility/)). Tests that find elements by role and label also fail when the labels are missing.
 
 **Manual testing does not go to zero.** The 300-row spreadsheet should shrink as journeys are automated. Exploratory testing of new features on real devices, and internal use of the beta build, find the problems nobody thought to script.
 
@@ -303,7 +303,7 @@ For each bug, name the lowest layer that would have caught it and the test you w
 3. A state restoration test: `StateRestorationTester` on Compose, relaunching with saved state in XCUITest, or a state holder test that saves and restores its state. This is a screen-level test, with no end-to-end run needed.
 4. Screenshot test of that screen in German at the largest font scale.
 5. Unit test on the state holder: two "pay" events in a row produce one repository call. The idempotency key ([networking](/core-patterns/networking/#retries-and-idempotency)) is tested on the repository with a fake API.
-6. Only a test that runs the release build catches this: an end-to-end sign-in journey against the minified, signed build. This is the argument for running the ten journeys on the release configuration.
+6. Only a test that runs the release build catches this: an end-to-end sign-in journey against the minified, signed build. For this reason, run the ten journeys on the release configuration.
 </Fragment>
 </Exercise>
 

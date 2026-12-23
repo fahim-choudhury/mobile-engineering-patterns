@@ -17,8 +17,6 @@ A travel app starts using feature flags for its new booking flow. The reports th
 - The experiment dashboard shows the new flow winning by 9%. The new flow logged "user entered experiment" on its first screen, and the old flow logged it at app start, so the two groups were never comparable.
 - An engineer cleaning up the console turns off a flag from 2023. It was the only thing keeping a retired payment provider's code path disabled.
 
-Each of these is a flag system that works as designed and was used without rules.
-
 <BrainPower>
 Your flags come from the network, and the request takes 800 ms on a slow connection. The first screen depends on a flag. What does the app render during those 800 ms, and what does it render on a plane with no connection?
 </BrainPower>
@@ -43,7 +41,7 @@ Pete Hodgson's article on feature toggles sorts them by how long they live and w
 | Remote config | Tune a value: timeouts, limits, copy, a minimum app version | Permanent | Product or operations |
 | Entitlement | Enable a feature for a plan, a country or a set of accounts | Permanent | The backend, from account data |
 
-Mixing the kinds causes the cleanup accident from the opening: a kill switch looked like a forgotten release flag.
+Mixing the kinds causes accidents during cleanup, as with the retired payment provider: a kill switch looked like a forgotten release flag.
 
 ## The pattern
 
@@ -72,7 +70,7 @@ app -> service: "4. fetch in the background\n(user ID, app version)" { style.fon
 service -> cache: "5. store for the\nnext cold start" { style.font-size: 16 }
 ```
 
-This answers the Brain Power question. During the 800 ms and on the plane, the app renders with the cached values, and with the compiled defaults on the very first launch. The flicker in the opening came from applying fetched values to a screen that was already visible.
+This answers the Brain Power question. During the 800 ms and on the plane, the app renders with the cached values, and with the compiled defaults on the very first launch. The flicker on first launch came from applying fetched values to a screen that was already visible.
 
 ## A typed flag in each stack
 
@@ -207,21 +205,21 @@ g: "100%" { class: done }
 h: "Delete the old\ncode, then\nthe flag" { class: done }
 ```
 
-The last box has an order. The code that reads the flag is removed in a release first. The flag stays in the console at 100% until the versions that still read it are below your support window. Deleting it earlier sends those versions back to their compiled default, which is the old behaviour.
+The code that reads the flag is removed in a release first. The flag stays in the console at 100% until the versions that still read it are below your support window. Deleting it earlier sends those versions back to their compiled default, which is the old behaviour.
 
 ## Experiments
 
 An A/B test is a flag whose targeting is random and whose result is measured.
 
 - **Assignment.** Users are split by a hash of their ID. The split must be independent of anything the variants change.
-- **Exposure.** Only users who reached the point where the variants differ are counted, and both groups are logged by the same line of code. The 9% win in the opening compared all app starts against first-screen visits.
+- **Exposure.** Only users who reached the point where the variants differ are counted, and both groups are logged by the same line of code. The 9% win compared all app starts against first-screen visits.
 - **Metrics.** One primary metric chosen in advance, plus guardrails that must not get worse: crash rate, startup time, support contacts, revenue.
 - **Duration.** Fixed in advance from the number of users needed, and at least a full week so weekdays and weekends are both covered. Stopping on the first day the numbers look good produces false winners.
 - **Health check.** If a 50/50 split shows 52/48 exposed users, the assignment or the logging is broken and the result cannot be trusted. The name for this is sample ratio mismatch.
 
 Firebase A/B Testing runs experiments on Remote Config parameters and reads results from Google Analytics ([Remote Config experiments](https://firebase.google.com/docs/ab-testing/abtest-config)). Its rollouts feature compares the enabled group against a control group of the same size and shows Crashlytics data for both ([Remote Config rollouts](https://firebase.google.com/docs/remote-config/rollouts)).
 
-Mobile adds two complications. The variant code exists only in versions that shipped it, so the experiment targets a minimum app version and gains users at the speed of the rollout. Events are queued while the device is offline and arrive late, so results for the last days of a test keep changing for a while after it ends.
+Mobile complicates this. The variant code exists only in versions that shipped it, so the experiment targets a minimum app version and gains users at the speed of the rollout. Events are queued while the device is offline and arrive late, so results for the last days of a test keep changing for a while after it ends.
 
 Store pages have their own experiment tools, separate from in-app flags: product page optimization on the App Store ([product page optimization](https://developer.apple.com/app-store/product-page-optimization/)) and store listing experiments on Google Play ([store listing experiments](https://support.google.com/googleplay/android-developer/answer/6227309)).
 

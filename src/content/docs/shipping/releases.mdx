@@ -66,7 +66,7 @@ train -> gate: "bad numbers halt the rollout" { style.font-size: 16 }
 
 ## Remedies, ordered by speed
 
-This table answers the Brain Power question. The remedies are ordered by how quickly they reach a user.
+The fastest remedies come first.
 
 | Remedy | Reaches users in | Fixes | Limit |
 | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ This table answers the Brain Power question. The remedies are ordered by how qui
 | Hotfix release | Hours to days: build, review, then each user's update | Anything | The slowest path, and users update at their own pace |
 | Force an upgrade | After the hotfix is live | Users who would otherwise stay on the bad build | Costs goodwill ([old app versions](/shipping/old-versions/)) |
 
-The cart crash from the opening had only the last three rows available, because the migration code was not behind a flag and ran before any network call.
+The cart crash had only the last three rows available, because the migration code was not behind a flag and ran before any network call.
 
 ## A staged rollout in each stack
 
@@ -122,7 +122,7 @@ eas update --channel production --message "Fix cart crash" --rollout-percentage 
 eas update:edit        # raise the percentage
 eas update:rollback    # return to the previous update or the embedded bundle
 ```
-A React Native app has two release channels. The native binary goes through the stores with the staged rollouts from the other tabs. The JavaScript bundle and assets can be replaced with Expo Update, which has its own percentage rollout and rollback ([rollouts](https://docs.expo.dev/eas-update/rollouts/), [rollbacks](https://docs.expo.dev/eas-update/rollbacks/)). The app checks for an update on launch, downloads it and runs it on the following launch by default ([deploy updates](https://docs.expo.dev/eas-update/deployment/)). Each update carries a runtime version, and a build only accepts updates with the same one. The `fingerprint` policy derives it from a hash of the project's native code, so an update built against different native code cannot reach an old binary ([runtime versions](https://docs.expo.dev/eas-update/runtime-versions/)). The Friday hotfix from the opening was published with a hand-written runtime version that nobody had bumped. Microsoft's CodePush did the same job before App Center was retired on March 31, 2025 ([App Center retirement](https://learn.microsoft.com/en-us/appcenter/retirement)).
+A React Native app has two release channels. The native binary goes through the stores with the staged rollouts from the other tabs. The JavaScript bundle and assets can be replaced with Expo Update, which has its own percentage rollout and rollback ([rollouts](https://docs.expo.dev/eas-update/rollouts/), [rollbacks](https://docs.expo.dev/eas-update/rollbacks/)). The app checks for an update on launch, downloads it and runs it on the following launch by default ([deploy updates](https://docs.expo.dev/eas-update/deployment/)). Each update carries a runtime version, and a build only accepts updates with the same one. The `fingerprint` policy derives it from a hash of the project's native code, so an update built against different native code cannot reach an old binary ([runtime versions](https://docs.expo.dev/eas-update/runtime-versions/)). The Friday hotfix was published with a hand-written runtime version that nobody had bumped. Microsoft's CodePush did the same job before App Center was retired on March 31, 2025 ([App Center retirement](https://learn.microsoft.com/en-us/appcenter/retirement)).
 </TabItem>
 <TabItem label="Flutter">
 ```sh
@@ -147,7 +147,7 @@ Kotlin compiles to bytecode on Android and to machine code on iOS, so a KMP or C
 </Tabs>
 
 <Aside type="caution" title="Watch it!">
-An over-the-air update is tested against one native binary and delivered to every binary that accepts its runtime version. Derive the runtime version from the native code instead of typing it by hand, send every update to a small percentage first, and watch the crash rate of each native version separately. Old binaries are the ones that break.
+An over-the-air update is tested against one native binary and delivered to every binary that accepts its runtime version. Derive the runtime version from the native code instead of typing it by hand, send every update to a small percentage first, and watch the crash rate of each native version separately so a break in an old binary shows up.
 </Aside>
 
 ## Automating the train
@@ -167,7 +167,7 @@ Per-stack release commands are in the [toolkits](/toolkits/overview/#quality-and
 
 **Train length.** A weekly or two-weekly train keeps each release small, which makes a regression easier to find. A longer train batches more changes and more risk into each release. Short trains depend on flags and on automated tests ([testing strategy](/shipping/testing/)), because nobody can manually retest the whole app every week.
 
-**A named owner per release.** Large teams rotate a release captain who cuts the branch, approves which fixes may enter it, watches the rollout numbers and decides on a halt. Without an owner, every team assumes another team is watching.
+**A named owner per release.** Rotate a release captain who cuts the branch, approves which fixes may enter it, watches the rollout numbers and decides on a halt. Without an owner, nobody is responsible for watching the rollout.
 
 **Hotfix criteria.** Decide in advance which problems justify a hotfix: a crash on a main flow, data loss, a security hole, a payment failure. A wrong colour waits for the next train. Every hotfix also bypasses most of the beta period, so it carries its own risk.
 
@@ -175,7 +175,7 @@ Per-stack release commands are in the [toolkits](/toolkits/overview/#quality-and
 
 **Over-the-air updates change the rules for some stacks only.** A React Native team can fix most bugs within an hour, which tempts it to test less. The native layer still has the slow path, and an over-the-air mistake reaches users faster than a store mistake. The stores permit fixes and improvements this way. Both policies cited above forbid changing what the app is for.
 
-**Release freezes.** Holiday weeks and large sales events have high traffic and few engineers at work. Most teams stop releasing a few days before, and keep the flags and server-side remedies ready.
+**Release freezes.** Holiday weeks and large sales events have high traffic and few engineers at work. Stop releasing a few days before, and keep the flags and server-side remedies ready.
 
 <NoDumbQuestions>
 <dt>Can I put the previous version back in the store?</dt>
@@ -188,7 +188,7 @@ Per-stack release commands are in the [toolkits](/toolkits/overview/#quality-and
 <dd>For interpreted code, within limits. Apple's agreement and Google's policy both allow it when the update does not change the purpose of the app or bypass platform security. JavaScript bundles qualify. Shorebird documents how its interpreter approach fits the same clauses (<a href="https://docs.shorebird.dev/code-push/guides/code-push-guide/">code push guide</a>).</dd>
 
 <dt>How long should a staged rollout take?</dt>
-<dd>Long enough for each stage to produce data you would act on. Apple's schedule is seven days. Many Android teams mirror it so both platforms can be compared day by day.</dd>
+<dd>Long enough for each stage to produce data you would act on. Apple's schedule is seven days. You can mirror it on Play to compare both platforms day by day.</dd>
 
 <dt>Should the version number mean anything?</dt>
 <dd>Users see the version name, such as 4.2.0. The stores order builds by an integer or a build string that must increase with every upload. Generate that number in CI, and tag the commit with it so a crash report can be matched to source.</dd>
@@ -228,7 +228,7 @@ In the next week:
 6. Include the fix in the next train's binary, so new installs start with it embedded.
 7. Add the gift card payment to the end-to-end tests that run on the release candidate.
 
-No hotfix release was needed, because the bug was in JavaScript and behind a flag. If the bug had been in a native module, steps 1 and 2 would be the same, step 3 would become a hotfix build and a store review, and the fix would reach users over days.
+If the bug had been in a native module, steps 1 and 2 would be the same, step 3 would become a hotfix build and a store review, and the fix would reach users over days.
 </Fragment>
 </Exercise>
 

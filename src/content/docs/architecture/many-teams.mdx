@@ -18,7 +18,7 @@ An app that five engineers started now has forty, in eight product teams. The re
 - The upgrade to the new compiler version has been "in progress" for a quarter, because it touches every team's code and belongs to none of them.
 - The app's startup time got 40% slower over a year. Every team added one small thing at launch.
 
-The [modularization pattern](/core-patterns/dependency-injection/#modularization-the-pattern) from Level 1 splits the code. This chapter is about the people and the build: who owns each part, how the build stays fast, and who works on the things every team shares.
+The [modularization pattern](/core-patterns/dependency-injection/#modularization-the-pattern) from Level 1 splits the code. This chapter covers who owns each part, how the build stays fast, and who works on the things every team shares.
 
 <BrainPower>
 Forty engineers each merge one pull request a day, and CI takes 50 minutes. If every pull request must be tested on top of the newest main branch before it merges, how many can merge in an eight-hour day? What has to change to make the number forty?
@@ -235,7 +235,7 @@ A code owners file lives in the repository and is reviewed like code:
 
 GitHub requests a review from the matching team on every pull request that touches those paths, and a branch rule can require their approval ([about code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)).
 
-A merge queue fixes the eleven broken days from the opening. A pull request that passed CI was tested against the main branch as it was when CI started. The queue creates a temporary branch with main, the changes already queued and the new change, runs the required checks there, and merges only on success ([managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)). Queues test several changes in parallel on the assumption that those ahead will pass. Uber describes this for its monorepos, which include its mobile apps, as SubmitQueue ([Slashing CI costs at Uber](https://www.uber.com/blog/slashing-ci-costs-at-uber/)).
+A merge queue fixes the eleven days of broken builds. A pull request that passed CI was tested against the main branch as it was when CI started. The queue creates a temporary branch with main, the changes already queued and the new change, runs the required checks there, and merges only on success ([managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)). Queues test several changes in parallel on the assumption that those ahead will pass. Uber describes this for its monorepos, which include its mobile apps, as SubmitQueue ([Slashing CI costs at Uber](https://www.uber.com/blog/slashing-ci-costs-at-uber/)).
 
 <Aside type="caution" title="Watch it!">
 A queue multiplies flaky tests. If 2% of runs fail for no reason and each failure ejects a pull request and restarts those behind it, a busy queue stalls. Measure flakiness per test, quarantine tests above a threshold automatically, and make the quarantine list someone's job to empty.
@@ -268,13 +268,13 @@ It works when the team treats those as products with users: it measures build ti
 
 ## Trade-offs and scale
 
-**One repository or several.** A monorepo makes cross-cutting changes atomic and needs tooling so that people do not build and test everything. Separate repositories with versioned libraries give teams independence and turn every shared change into a release, an upgrade and a version conflict. Most large mobile teams choose one repository per platform or one for both.
+**One repository or several.** A monorepo makes cross-cutting changes atomic and needs tooling so that people do not build and test everything. Separate repositories with versioned libraries give teams independence and turn every shared change into a release, an upgrade and a version conflict.
 
 **Start the platform team late, and small.** With three teams, a rotation or a guild can own the build. A dedicated team is justified when shared work is visibly not getting done: upgrades stall, CI time climbs, nobody can explain the release process.
 
 **Keep the platform team out of the review path.** If every change to shared code waits for its review, it becomes the bottleneck it was meant to remove. Owners files should point at the team that knows the code best, and the platform team should prefer lint rules and templates to manual review.
 
-**Shared modules attract everything.** A `common` or `utils` module that every feature depends on rebuilds the world when it changes. Split it by purpose and keep each piece small.
+**Shared modules grow without limit.** A `common` or `utils` module that every feature depends on rebuilds every feature when it changes. Split it by purpose and keep each piece small.
 
 **Budgets need enforcement.** A size or startup budget that only appears on a dashboard is ignored. Fail the pull request when a module's contribution grows past its threshold, with an override that requires a reason.
 

@@ -32,7 +32,7 @@ npx expo start            # start the Metro dev server afterwards
 npx expo-doctor           # check the project for known problems
 ```
 
-There are two ways to run the JavaScript during development. **Expo Go** is a prebuilt app from the stores that loads your project, useful for a first look and limited to the native modules it already contains. A **development build** is your own app in debug mode with the developer menu included, and it can contain any native library. Expo's documentation recommends development builds for real projects ([develop an app with Expo](https://docs.expo.dev/workflow/overview/)).
+During development, the JavaScript runs in Expo Go or a development build. **Expo Go** is a prebuilt app from the stores that loads your project, useful for a first look and limited to the native modules it already contains. A **development build** is your own app in debug mode with the developer menu included, and it can contain any native library. Expo's documentation recommends development builds for real projects ([develop an app with Expo](https://docs.expo.dev/workflow/overview/)).
 
 ## Project layout
 
@@ -99,7 +99,7 @@ Expo's hosted services are driven by the `eas` command-line tool. Older material
 5. **Automate.** Expo Workflows runs builds, tests, submissions and updates from YAML files in the repository ([Expo Workflows](https://docs.expo.dev/eas/workflows/get-started/)).
 
 <Aside type="caution" title="Watch it!">
-An over-the-air update skips store review and reaches every user quickly. Roll updates out to a percentage first, and keep the previous update ready to republish. An update that crashes on launch for a native build it was not tested against is the most common way teams break production with this tool.
+An over-the-air update skips store review and reaches every user quickly. Roll updates out to a percentage first, and keep the previous update ready to republish. Test each update against every native build that can receive it, because an update that works on one build can crash another on launch.
 </Aside>
 
 ## Practices to adopt from the start

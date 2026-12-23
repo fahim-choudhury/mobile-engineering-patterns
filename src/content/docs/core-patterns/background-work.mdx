@@ -17,15 +17,13 @@ A photo-sharing app ships uploads and notifications. The bug reports:
 - A "new comment" notification arrives. The user taps it, and the app shows the photo without the comment.
 - After a user signs out and a friend signs in on the same phone, the friend receives the first user's notifications.
 
-The first two are code that assumed the app keeps running. The last two are a push pipeline with a missing step.
-
 <BrainPower>
 Your app schedules a periodic sync "every 15 minutes". A user opens the app once a week. Roughly how often will the operating system run that sync, and who decides?
 </BrainPower>
 
 ## Constraints on a phone
 
-[App lifecycle and process death](/foundations/app-lifecycle/) established that the OS owns your process. Background work is where that rule costs the most.
+[App lifecycle and process death](/foundations/app-lifecycle/) established that the OS owns your process. Background work has to fit inside that rule.
 
 - **A backgrounded app stops.** iOS suspends an app within seconds of it leaving the screen. Android lets the process run a little longer and then restricts it, and kills it when memory is needed.
 - **The OS schedules deferred work to save battery.** Android's Doze and App Standby Buckets delay jobs and network access for apps the user rarely opens ([Doze and App Standby](https://developer.android.com/training/monitoring-device-state/doze-standby), [App Standby Buckets](https://developer.android.com/topic/performance/appstandby)). iOS runs background tasks at times it picks from the user's usage pattern, and may not run them at all ([BGTaskScheduler](https://developer.apple.com/documentation/backgroundtasks/bgtaskscheduler)). This answers the Brain Power question: for an app opened weekly, a "15 minute" sync may run once a day or less, and the OS decides.
@@ -35,7 +33,7 @@ Your app schedules a periodic sync "every 15 minutes". A user opens the app once
 
 ## Classify the work first
 
-The right API depends on two questions: did the user just ask for this, and how long does it take?
+The right API depends on whether the user just asked for the work and how long it takes.
 
 ```d2
 classes: {
@@ -75,7 +73,7 @@ The 40-photo upload was in the second column and was written as if it were in th
 
 ## A constrained sync job in each stack
 
-The same job in each stack: sync pending changes about once a day, only when a network is available.
+Each job syncs pending changes about once a day, only when a network is available.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -249,7 +247,7 @@ On Android, FCM is the transport for devices with Google Play services ([FCM arc
 
 ### Token lifecycle
 
-Tokens change: after a reinstall, a restore to a new device, or when the push service rotates them. The app sends the current token to the backend on every launch and whenever the SDK reports a new one. On sign-out the app tells the backend to detach the token from the user, which fixes the wrong-recipient bug from the opening. When APNs or FCM reports a token as invalid, the backend deletes it ([FCM: manage registration tokens](https://firebase.google.com/docs/cloud-messaging/manage-tokens)).
+Tokens change: after a reinstall, a restore to a new device, or when the push service rotates them. The app sends the current token to the backend on every launch and whenever the SDK reports a new one. On sign-out the app tells the backend to detach the token from the user, so the next person to sign in does not receive the first user's notifications. When APNs or FCM reports a token as invalid, the backend deletes it ([FCM: manage registration tokens](https://firebase.google.com/docs/cloud-messaging/manage-tokens)).
 
 ### Kinds of message
 
@@ -262,7 +260,7 @@ Tokens change: after a reinstall, a restore to a new device, or when the push se
 
 Apple treats background pushes as low priority, may throttle them, and recommends sending no more than two or three per hour ([pushing background updates to your app](https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app)). On Android, a high-priority FCM message can wake an app out of Doze, and FCM lowers the priority of an app's messages if they do not result in a visible notification ([FCM message priority](https://firebase.google.com/docs/cloud-messaging/android-message-priority)).
 
-The stale-comment bug from the opening has two parts. The notification was shown by the OS with no app code involved, so the app's cache was never updated. The tap then opened the photo screen from that cache. Fix both ends: the notification carries a URL that goes through the app's link parser ([navigation](/core-patterns/navigation/)), and the destination screen refetches when opened.
+In the stale-comment bug, the notification was shown by the OS with no app code involved, so the app's cache was never updated. The tap then opened the photo screen from that cache. Fix both ends: the notification carries a URL that goes through the app's link parser ([navigation](/core-patterns/navigation/)), and the destination screen refetches when opened.
 
 ### Receiving in each stack
 
@@ -278,9 +276,9 @@ On Android, every notification belongs to a channel that the user can mute indiv
 
 ## Trade-offs and scale
 
-**Ask for permission at a moment that explains itself.** A permission dialog on first launch is refused by many users, and on iOS the system dialog appears only once. Ask after the user does something that a notification would help with, such as placing an order, and explain the benefit on your own screen first.
+**Ask for permission at a moment that explains itself.** On iOS the system permission dialog appears only once, so a refusal on first launch is hard to undo. Ask after the user does something that a notification would help with, such as placing an order, and explain the benefit on your own screen first.
 
-**Send fewer notifications.** Users who feel spammed turn off the channel or uninstall. Give each notification type its own channel or category and a setting in the app, and collapse repeats with a thread or collapse key.
+**Send fewer notifications.** Users can turn off the channel or uninstall the app. Give each notification type its own channel or category and a setting in the app, and collapse repeats with a thread or collapse key.
 
 **Ongoing activities have their own surfaces.** A delivery in progress or a running timer fits a Live Activity on iOS ([ActivityKit](https://developer.apple.com/documentation/activitykit)) or a Live Update on Android 16 and later ([Live Updates](https://developer.android.com/develop/ui/views/notifications/live-update)). Both can be updated by push.
 
@@ -301,7 +299,7 @@ On Android, every notification belongs to a channel that the user can mute indiv
 <dd>No. Your backend can talk to APNs directly. Teams use FCM or another provider on iOS to have one API for both platforms, and it forwards to APNs.</dd>
 
 <dt>Is a silent push a reliable way to trigger sync?</dt>
-<dd>It is a useful trigger and an unreliable one. iOS throttles background pushes, does not deliver them to an app the user force-quit, and Low Power Mode delays them. Pair it with a scheduled background task and a sync on open.</dd>
+<dd>Not on its own. iOS throttles background pushes, does not deliver them to an app the user force-quit, and Low Power Mode delays them. Pair it with a scheduled background task and a sync on open.</dd>
 
 <dt>Why did my periodic job stop running entirely?</dt>
 <dd>Common causes: the user force-stopped the app (Android cancels its jobs until the next manual launch), the app fell into the restricted standby bucket, a manufacturer's battery manager blocked it, or on iOS the user disabled Background App Refresh or has not opened the app for a long time.</dd>

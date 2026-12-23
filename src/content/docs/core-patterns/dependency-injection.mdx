@@ -17,7 +17,7 @@ An app grows from three engineers to thirty. The complaints change from bug repo
 - Changing one string takes a twelve-minute build.
 - The search team changed a helper class, and the profile screen broke. Nobody knew profile used it.
 
-The first two are about how objects get their collaborators. The last two are about how code is divided. The chapter covers both because the second problem cannot be solved without the first: modules that must not know each other still need each other's objects at runtime.
+This chapter covers dependency injection and modularization together, because modules that must not know each other still need each other's objects at runtime.
 
 <BrainPower>
 `CheckoutViewModel` needs a `PaymentApi`. `PaymentApi` needs an `HttpClient` and a `TokenStore`. `TokenStore` needs secure storage. Where in an app should the code live that knows this entire chain?
@@ -71,13 +71,13 @@ screenscope -> userscope: "depends on" { style.font-size: 16 }
 userscope -> appscope: "depends on" { style.font-size: 16 }
 ```
 
-A shorter-lived object may depend on a longer-lived one. The reverse is a bug: an app-scoped singleton that holds a user's cart keeps it after sign-out, which is the second complaint from the opening. A user scope that is thrown away at sign-out removes that whole class of leak.
+A shorter-lived object may depend on a longer-lived one. The reverse is a bug: an app-scoped singleton that holds a user's cart keeps it after sign-out, so the next user sees it. A user scope that is thrown away at sign-out removes that whole class of leak.
 
 Dependency injection needs no library. Passing arguments to constructors by hand is DI, and Android's own guide starts there ([manual dependency injection](https://developer.android.com/training/dependency-injection/manual)). Libraries remove the boilerplate once the graph has hundreds of nodes, and they differ mainly in when a missing dependency is caught: at build time or when the code first runs.
 
 ## Providing a repository in each stack
 
-The same job in each stack: a `CheckoutViewModel` (or its equivalent) receives a `PaymentApi`, production wires the real one, and a test swaps in a fake.
+In each sample, a `CheckoutViewModel` (or its equivalent) receives a `PaymentApi`, production wires the real one, and a test swaps in a fake.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -232,7 +232,7 @@ A service locator call such as `getIt<PaymentApi>()` or `KoinJavaComponent.get()
 
 ## Modularization: the pattern
 
-A module is a unit the build system compiles on its own, with an explicit list of the modules it may use. Splitting an app into modules buys three things: a change rebuilds only the modules that depend on it, a module cannot reach code it has not declared, and each module has an owner.
+A module is a unit the build system compiles on its own, with an explicit list of the modules it may use. With an app split into modules, a change rebuilds only the modules that depend on it, a module cannot reach code it has not declared, and each module has an owner.
 
 ```d2
 classes: {
@@ -268,7 +268,7 @@ features -> cores
 3. **Expose little.** Each module marks most of its code as internal and publishes a small API: a route, an interface, a few models.
 4. **The app module wires everything.** It is the only module that sees every feature, so it holds the DI graph and the navigation table.
 
-The twelve-minute build from the opening shrinks because the build system caches each module's output and recompiles only what a change can affect. The surprise breakage in the profile screen becomes a build error in review, or impossible, because search's helper was internal.
+The twelve-minute build shrinks because the build system caches each module's output and recompiles only what a change can affect. The surprise breakage in the profile screen becomes a build error in review, or impossible, because search's helper was internal.
 
 | Stack | Module unit | Declared in | Hidden by default |
 | --- | --- | --- | --- |
@@ -291,7 +291,7 @@ The twelve-minute build from the opening shrinks because the build system caches
 
 **Module count has a cost.** Each module adds configuration and build-graph overhead. A three-person app with forty modules spends more time on build files than it saves. Split when a boundary has a reason: a team, a feature that could be removed, or a layer that many features share.
 
-**Enforce the rules mechanically.** A diagram of allowed dependencies stops being true within months. Check it in CI: Gradle's dependency analysis plugins, Swift package target dependencies, ESLint import restrictions or Dart's lints. Add a code owners file so that changes to a module request review from its team.
+**Enforce the rules mechanically.** A diagram of allowed dependencies goes out of date when nothing checks it. Check it in CI: Gradle's dependency analysis plugins, Swift package target dependencies, ESLint import restrictions or Dart's lints. Add a code owners file so that changes to a module request review from its team.
 
 **Lazy initialization protects startup.** An app-scoped graph should construct objects when first used. Hilt and Dagger offer `Lazy<T>` and `Provider<T>`, Koin and Riverpod are lazy by default, and get_it has `registerLazySingleton`. The [performance chapter](/shipping/performance/) covers measuring startup.
 
@@ -299,7 +299,7 @@ The twelve-minute build from the opening shrinks because the build system caches
 
 <NoDumbQuestions>
 <dt>Is a singleton the same as app scope?</dt>
-<dd>A scoped object in a DI graph is created once per scope and handed to whoever asks. A global singleton (`object`, `static let shared`) is reached directly from anywhere, cannot be replaced in a test and cannot be discarded at sign-out. The lifetime is the same, and the access pattern is the difference.</dd>
+<dd>A scoped object in a DI graph is created once per scope and handed to whoever asks. A global singleton (`object`, `static let shared`) is reached directly from anywhere, cannot be replaced in a test and cannot be discarded at sign-out. They share a lifetime and differ in access.</dd>
 
 <dt>Do I need a DI library at all?</dt>
 <dd>A small app is fine with one container class that builds everything by hand and passes it down. Reach for a library when the hand-written wiring becomes a file people avoid touching, or when you need scopes that follow lifecycles.</dd>

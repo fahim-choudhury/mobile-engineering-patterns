@@ -1,6 +1,6 @@
 ---
 title: App lifecycle and process death
-description: A backgrounded app can be killed without warning. This chapter covers the lifecycle states every stack shares, which state survives a kill, and how to put the user back on the screen they left.
+description: The OS can kill a backgrounded app without warning. The lifecycle states every stack shares, which state survives a kill, and how to put the user back on the screen they left.
 sidebar:
   order: 3
 ---
@@ -20,7 +20,7 @@ A user leaves your app on a detail screen, three levels deep, with half a commen
 
 ## The OS owns your process
 
-On a desktop, a program runs until the user quits it. On a phone, the OS decides. Memory is small, there is no large swap file to hide behind, and the foreground app must stay fast. So both platforms treat backgrounded apps as a cache: they stay in memory to make switching back instant, and they are evicted when something else needs the space.
+On a desktop, a program runs until the user quits it. On a phone, the OS decides. Memory is small, there is no large swap file, and the foreground app must stay fast. So both platforms treat backgrounded apps as a cache: they stay in memory to make switching back instant, and they are evicted when something else needs the space.
 
 - **Android** ranks processes by importance: foreground, visible, service, cached. A cached process holds an app the user has left, and the low memory killer removes cached processes first ([Processes and app lifecycle](https://developer.android.com/guide/components/activities/process-lifecycle)). Android 17 also enforces per-app memory limits based on the device's RAM ([behavior changes](https://developer.android.com/about/versions/17/behavior-changes-all)).
 - **iOS** moves a backgrounded app to the suspended state shortly after it leaves the screen. A suspended app is in memory but runs no code. When memory runs low, the system (the mechanism is called jetsam) terminates suspended apps, and it can terminate a foreground app that exceeds its memory limit ([jetsam event reports](https://developer.apple.com/documentation/xcode/identifying-high-memory-use-with-jetsam-event-reports)).
@@ -67,7 +67,7 @@ Compose Multiplatform exposes the Android names on every platform through a comm
 
 ## Sort state by how long it must live
 
-The stack-neutral pattern starts with a question about each piece of state on a screen: if the process died right now, what should the user find when they come back?
+For each piece of state on a screen, ask: if the process died right now, what should the user find when they come back?
 
 | Kind of state | Examples | Keep it in | After a kill |
 | --- | --- | --- | --- |

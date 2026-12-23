@@ -109,7 +109,7 @@ Firebase Dynamic Links, which many apps used for links that survive an app insta
 
 ## A stack of routes in each stack
 
-The same job in each stack: routes for a home screen and an order screen, a back stack held as data, and a parser that turns an order URL into a back stack.
+Each sample defines routes for a home screen and an order screen, a back stack held as data, and a parser that turns an order URL into a back stack.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -272,7 +272,7 @@ Compose Multiplatform supports Navigation 3 on Android, iOS, desktop and web sin
 
 ## Guards and the remembered destination
 
-The signed-out user from the opening lost their destination because the app replaced the stack with the sign-in screen and forgot the link. A guard that works keeps three pieces of data: the route the user asked for, the fact that sign-in is required, and the place to continue afterwards.
+The signed-out user lost their destination because the app replaced the stack with the sign-in screen and forgot the link. A working guard keeps the route the user asked for, the fact that sign-in is required, and the place to continue afterwards.
 
 ```d2
 classes: {

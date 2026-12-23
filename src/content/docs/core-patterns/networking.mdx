@@ -17,7 +17,7 @@ An app that worked on office Wi-Fi goes to production. The bug reports:
 - A user returns after a week away. The home screen fires five requests, the access token has expired, and the user is signed out.
 - A payment request times out, the app retries, and the user is charged twice.
 
-None of these appear with a fast connection and a backend that matches the app. All of them are normal conditions on a phone.
+Testing on a fast connection against a matching backend does not reveal any of these.
 
 <BrainPower>
 A `POST /payments` request times out after 30 seconds with no response. Did the payment happen? What would the app need to send so that retrying is safe either way?
@@ -79,7 +79,7 @@ call -> i1 -> i2 -> i3 -> i4 -> wire
 
 ## A configured client in each stack
 
-The same job in each stack: fetch an order list as typed models, with a timeout, tolerant decoding and an auth header.
+Each sample fetches an order list as typed models, with a timeout, tolerant decoding and an auth header.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -246,7 +246,7 @@ Ktor Client (3.6) is the multiplatform HTTP client. The API is common code, and 
 
 ### Token refresh, once
 
-The signed-out user from the opening hit a race. Five requests got a 401, each tried to refresh, the first refresh invalidated the token the others were using, and the server rejected them all.
+The user who was signed out after a week away hit a race. Five requests got a 401, each tried to refresh, the first refresh invalidated the token the others were using, and the server rejected them all.
 
 ```d2
 classes: {
@@ -313,11 +313,11 @@ Connectivity APIs (`ConnectivityManager`, `NWPathMonitor`, NetInfo, `connectivit
 
 **Test against a fake server.** Each stack can serve canned responses to the real client: OkHttp's `MockWebServer`, a custom `URLProtocol` on iOS, Mock Service Worker in React Native, `MockClient` in Dart's `http` and `MockEngine` in Ktor. Include the slow response, the 500, the malformed body and the payload with unknown fields.
 
-**Measure in production.** Record latency, error rate and payload size per endpoint, split by app version and network type. Office Wi-Fi tells you nothing about a 3G connection in a rural area.
+**Measure in production.** Record latency, error rate and payload size per endpoint, split by app version and network type. Numbers from office Wi-Fi do not predict a 3G connection in a rural area.
 
 <NoDumbQuestions>
 <dt>Do I need a repository if TanStack Query or Riverpod already caches for me?</dt>
-<dd>You need the role, and the library can fill it. The point is that screens ask for "orders" and do not build URLs. A query hook per resource in one folder gives you that. A separate repository class earns its keep when data also comes from a database or a socket.</dd>
+<dd>You need the role, and the library can fill it. What matters is that screens ask for "orders" and do not build URLs. A query hook per resource in one folder gives you that. A separate repository class is worth adding when data also comes from a database or a socket.</dd>
 
 <dt>Why map DTOs to domain models when the fields are the same?</dt>
 <dd>On day one they are the same. The mapper is where an unknown enum value becomes `unknown`, cents become a money type, and a renamed field gets absorbed. Without it, every one of those changes touches UI code.</dd>

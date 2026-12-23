@@ -17,7 +17,7 @@ A marketplace app feels fast to the team that builds it. The reviews describe a 
 - The download is 180 MB. Installs are lowest in the countries where mobile data is most expensive.
 - A release in March doubled startup time. Nobody noticed until May.
 
-None of these is a bug in the usual sense. Every feature works. The app is slow and large for the people whose devices and networks differ from the team's.
+The app is slow and large on devices and networks the team does not test on.
 
 <BrainPower>
 A phone with a 120 Hz screen draws a new frame 120 times per second. How many milliseconds does your app have to produce one frame, and what work has to fit into that time?
@@ -28,9 +28,9 @@ A phone with a 120 Hz screen draws a new frame 120 times per second. How many mi
 - **A frame has a deadline.** At 60 Hz the app has 16.7 ms per frame, and at 120 Hz it has 8.3 ms. State changes, layout and drawing for that frame all have to fit ([phases of a frame](/foundations/declarative-ui/#phases-of-a-frame)). A missed deadline repeats the previous frame, which the user sees as a stutter.
 - **A cold start does everything.** The OS creates the process, loads the code, starts the runtime or engine, runs your initialization and draws the first frame ([runtime anatomy](/foundations/runtime-anatomy/)). Android vitals marks a cold start of 5 seconds or more as excessive, 2 seconds for a warm start and 1.5 seconds for a hot start ([app startup time in Android vitals](https://developer.android.com/google/play/vitals/launch-time)).
 - **Devices differ by an order of magnitude.** The slowest phone your users own may have a quarter of the CPU speed and memory of the one on your desk, and it slows further when hot.
-- **Memory is rationed.** An app that uses too much is killed in the background first and in the foreground eventually ([app lifecycle](/foundations/app-lifecycle/)).
+- **Memory is limited.** An app that uses too much is killed in the background first and in the foreground eventually ([app lifecycle](/foundations/app-lifecycle/)).
 - **Size has thresholds.** Google Play warns users on mobile data before downloading an app over 200 MB ([Play size limits](https://support.google.com/googleplay/android-developer/answer/9859372)). App Store Connect flags builds whose download exceeds 200 MB as over the cellular download limit ([view builds and metadata](https://developer.apple.com/help/app-store-connect/manage-builds/view-builds-and-metadata/)).
-- **Debug builds lie.** They skip compiler optimizations and add checks. Android debug builds interpret much of the code, and React Native and Flutter debug builds run in a different execution mode from release.
+- **Debug builds mislead.** They skip compiler optimizations and add checks. Android debug builds interpret much of the code, and React Native and Flutter debug builds run in a different execution mode from release.
 
 ## The pattern
 
@@ -160,7 +160,7 @@ A KMP app is measured with each platform's tools, because the shared code is com
 </Tabs>
 
 <Aside type="caution" title="Watch it!">
-Performance numbers from a debug build, an emulator or a simulator are not comparable to anything. A simulator runs on a laptop CPU, and a debug build can be several times slower than release. Measure a release or profile build on a physical device, and repeat the measurement, because single runs vary.
+Performance numbers from a debug build, an emulator or a simulator say nothing about release performance. A simulator runs on a laptop CPU, and a debug build can be several times slower than release. Measure a release or profile build on a physical device, and repeat the measurement, because single runs vary.
 </Aside>
 
 ## App size
@@ -195,7 +195,7 @@ The usual savings, largest first: remove unused SDKs, compress or convert images
 
 **Perceived speed.** Showing cached content at once and refreshing it afterwards feels faster than a spinner followed by fresh content, even when the total time is the same ([persistence](/core-patterns/persistence/)). Skeleton screens and optimistic updates work the same way. Measure both the first frame and the moment content is usable.
 
-**Startup creep.** Each team adds one initializer for its SDK, and each costs 50 ms. Review what runs before the first frame, make initialization lazy by default, and require a reason for anything eager.
+**Startup grows over time.** Each team adds one initializer for its SDK, and each costs 50 ms. Review what runs before the first frame, make initialization lazy by default, and require a reason for anything eager.
 
 **Lab noise.** Benchmarks on shared CI emulators vary too much to catch a 10% regression. Use a physical device or a device farm, compare medians over many runs, and alert on a trend across commits. A size check has no noise and can block a pull request from the first day.
 
@@ -249,7 +249,7 @@ The marketplace app from the opening cold-starts in six seconds on the reference
 4. **Add a Baseline Profile and confirm R8 is on** (reduces the remaining 0.6 s render and part of the 0.6 s runtime start). Both phases run code that would otherwise be interpreted on first launch.
 5. **Add a Macrobenchmark for cold start to CI** with a budget, so the March regression would have failed a build.
 
-The order follows the rule in the pattern: stop waiting, defer work, move work, then speed up what is left. After the first three steps the first frame arrives in about 1.5 s on the same phone, before any code has been made faster.
+After the first three steps the first frame arrives in about 1.5 s on the same phone, before any code has been made faster.
 </Fragment>
 </Exercise>
 

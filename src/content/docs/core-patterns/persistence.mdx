@@ -17,8 +17,6 @@ A notes app stores everything on a server and fetches it on launch. The bug repo
 - A security review finds the session token in a plain preferences file.
 - A user edits the same note on a phone and a tablet. One edit disappears without a trace.
 
-The first bug is an app that needs the network to accept a write. The second is a schema change without a migration. The third is the wrong store for the data. The fourth is a missing conflict rule.
-
 <BrainPower>
 A user is offline and taps "delete" on a note. The app removes the row from its local database immediately. When the connection returns, how does the app know it still owes the server a delete?
 </BrainPower>
@@ -98,7 +96,7 @@ Android's guide describes this design under the name offline-first ([build an of
 
 ## An observable query in each stack
 
-The same job in each stack: a notes table, a query the UI observes, and an insert.
+Each sample has a notes table, a query the UI observes, and an insert.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
@@ -273,7 +271,7 @@ Room's `fallbackToDestructiveMigration` deletes the user's data whenever a migra
 
 Sync has two directions. Push sends the outbox to the server in order. Pull asks the server for everything that changed since the last sync, using a cursor or timestamp the server issued, and applies it to the local database in a transaction.
 
-A conflict happens when the device and the server changed the same record between two syncs. The lost edit from the opening was an unhandled conflict: the second write overwrote the first.
+A conflict happens when the device and the server changed the same record between two syncs. The lost edit on the phone and tablet was an unhandled conflict: the second write overwrote the first.
 
 ```d2
 classes: {
@@ -301,7 +299,7 @@ c3: "Documents,\nlong text" { class: box }
 
 Last write wins is the simplest rule and loses data when two people or two devices edit the same record. It also depends on clocks, and a phone's clock can be wrong, so compare versions issued by the server where you can. Collaborative editing of the same text needs a data type built for merging (a CRDT), which is a project of its own.
 
-Sync engines take over this work. Cloud Firestore keeps a local cache and queues writes while offline ([Firestore offline data](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). SwiftData and Core Data can mirror a store to CloudKit for a user's own devices ([syncing model data across devices](https://developer.apple.com/documentation/swiftdata/syncing-model-data-across-a-persons-devices)). They save months of work, and they tie your data model to the service.
+Sync engines take over this work. Cloud Firestore keeps a local cache and queues writes while offline ([Firestore offline data](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). SwiftData and Core Data can mirror a store to CloudKit for a user's own devices ([syncing model data across devices](https://developer.apple.com/documentation/swiftdata/syncing-model-data-across-a-persons-devices)). They save much of the sync work, and they tie your data model to the service.
 
 ## Trade-offs and scale
 

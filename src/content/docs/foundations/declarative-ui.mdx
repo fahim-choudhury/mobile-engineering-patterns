@@ -10,9 +10,9 @@ import BrainPower from '../../../components/BrainPower.astro';
 import NoDumbQuestions from '../../../components/NoDumbQuestions.astro';
 import Exercise from '../../../components/Exercise.astro';
 
-Picture an Android screen from 2016. A cart badge shows "3". The user removes an item, and your click handler updates the list adapter, the total price `TextView` and the checkout button. It forgets the badge. Now the screen says "3" while the list shows two items, and a QA engineer files a bug that takes you twenty minutes to reproduce.
+On an Android screen from 2016, a cart badge shows "3". The user removes an item, and your click handler updates the list adapter, the total price `TextView` and the checkout button. It forgets the badge. Now the screen says "3" while the list shows two items, and a QA engineer files a bug that takes you twenty minutes to reproduce.
 
-Every bug like that has the same cause: the screen and your data are two separate copies of the truth, and you wrote code to keep them in sync by hand. Declarative UI removes the second copy. React Native (2015), Flutter (2018), SwiftUI (2019) and Jetpack Compose (2021) all made that move.
+Every bug like that has the same cause: the screen and your data each hold a copy of the same value, and you wrote code to keep them in sync by hand. Declarative UI removes the second copy. React Native (2015), Flutter (2018), SwiftUI (2019) and Jetpack Compose (2021) all took this approach.
 
 <BrainPower>
 In Compose, SwiftUI, React Native and Flutter you never call `setText()` or assign `label.text`. So when `count` goes from 3 to 4, how does the number on screen change? Who decides which parts of the screen to touch? The answer is at the end of the "Persistence" section.
@@ -25,7 +25,7 @@ The cart bug can happen on any UI platform. A phone adds constraints that make h
 - **The OS destroys and rebuilds your UI.** Android recreates the `Activity`, and the UI with it, on every configuration change such as a rotation ([docs](https://developer.android.com/guide/topics/resources/runtime-changes)). It can also kill an app's process to reclaim memory ([docs](https://developer.android.com/guide/components/activities/process-lifecycle)). View objects don't survive either event, so they can't hold the only copy of anything. The [app lifecycle](/foundations/app-lifecycle/) chapter covers both.
 - **Every update has a frame deadline.** Android asks for a frame in under 16 ms at 60 fps and 8 ms at 120 fps ([docs](https://developer.android.com/topic/performance/vitals/render)). Apple describes the same deadline for SwiftUI: a view update that isn't ready for the next frame shows up as a hitch ([docs](https://developer.apple.com/documentation/xcode/understanding-and-improving-swiftui-performance)).
 
-The screen has to be rebuildable from state at any moment, and rebuilding has to be cheap. Declarative UI is designed around both.
+The screen has to be rebuildable from state at any moment, and rebuilding has to be cheap.
 
 ## From "change the screen" to "describe the screen"
 
@@ -144,8 +144,6 @@ Compose Multiplatform uses the same runtime and compiler plugin as Jetpack Compo
 </TabItem>
 </Tabs>
 
-Every version has a piece of state, a function that reads it and an event that changes it.
-
 ## The update loop
 
 Every framework runs the same loop. The details differ in the "re-run" and "compare" steps.
@@ -176,7 +174,7 @@ Steps 3 to 5, in blue, are where the frameworks differ. In Compose and Flutter, 
 
 ## Granularity, identity and persistence
 
-Every declarative framework has to answer these questions, and each stack's answers explain most of its performance advice:
+Each stack's answers to these questions explain most of its performance advice:
 
 1. **Granularity**: when state changes, what code re-runs?
 2. **Identity**: how does the framework match the new description to what is already on screen?
@@ -226,8 +224,6 @@ Every stack uses the same default: **position in the tree**. The first child of 
 | SwiftUI | "Structural identity": type and position, `if`/`else` branches are different identities | `.id(value)`, `ForEach(items, id: \.id)` or `Identifiable` |
 | React | Component type and position in the tree | `key` prop |
 | Flutter | Widget type and position (`runtimeType` and slot) | `Key`: `ValueKey`, `ObjectKey`, `GlobalKey` |
-
-Keys have consequences in everyday code:
 
 - **Changing a key resets state.** React's docs recommend this to reset a form: render it with `key={userId}` and switching users gives a fresh form ([React docs](https://react.dev/learn/preserving-and-resetting-state)). `.id()` in SwiftUI and `key()` in Compose do the same.
 - **Bad keys move state to the wrong row.** Using the list index as a key ties state to the position, not the item:
@@ -305,7 +301,7 @@ f3: "RenderObjects" { class: out }
 
 Flutter documents this most openly. Widgets are immutable configuration, **elements** hold the structure and the `State` objects, and **render objects** do layout, painting and hit testing ([Inside Flutter](https://docs.flutter.dev/resources/inside-flutter)). React keeps a fiber per component instance, and React Native adds the C++ shadow tree from the [runtime anatomy](/foundations/runtime-anatomy/) chapter. SwiftUI keeps a dependency graph it does not expose: nodes are views, edges are their inputs, and SwiftUI walks it to decide what to update.
 
-You rarely touch these structures directly. They matter because they explain the rule in every framework's docs: **creating descriptions is cheap, creating the long-lived nodes is not.** Re-running `body` 100 times costs little. Destroying and recreating an element because its identity changed costs a lot, and loses its state.
+You rarely touch these structures directly. They explain a rule in every framework's docs: **creating descriptions is cheap, creating the long-lived nodes is not.** Re-running `body` 100 times costs little. Destroying and recreating an element because its identity changed costs a lot, and loses its state.
 
 ## Phases of a frame
 
@@ -350,7 +346,7 @@ Local state and keys handle state that one screen owns. Once several screens sha
 
 <NoDumbQuestions>
 <dt>Isn't re-running my UI function on every change slow?</dt>
-<dd>Creating descriptions is cheap, and every framework skips work it can prove is unnecessary. Slowness comes from expensive work inside the function (sorting a list, formatting dates, allocating objects) and from re-running far more than needed. Move computation out of the UI function and keep state close to where it is read.</dd>
+<dd>Usually not, because every framework skips work it can prove is unnecessary. Slowness comes from expensive work inside the function (sorting a list, formatting dates, allocating objects) and from re-running far more than needed. Move computation out of the UI function and keep state close to where it is read.</dd>
 
 <dt>Do I still need `useMemo` and `useCallback` with React Compiler?</dt>
 <dd>Mostly no. The compiler adds memoization automatically when your code follows the Rules of React. You still need to understand memoization to read existing code and to debug the cases the compiler skips.</dd>
