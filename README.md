@@ -17,6 +17,10 @@ It is written for engineers who know one mobile stack well and need to read, rev
 
 The full chapter list is in [`src/content/docs/start-here/roadmap.md`](src/content/docs/start-here/roadmap.md).
 
+## Sample projects
+
+[`samples/`](samples/README.md) has a small, complete app for each chapter, built for all five stacks. The code in those chapters is read from the projects when the site is built. State management is the first chapter with one, and the others follow.
+
 ## Run it locally
 
 The site is built with [Astro Starlight](https://starlight.astro.build/). You need Node.js 22.
@@ -34,9 +38,11 @@ Diagrams are inline `d2` code blocks rendered at build time by [astro-d2](https:
 
 ```
 src/content/docs/   chapters, one directory per level
-src/components/     BrainPower, NoDumbQuestions and Exercise components
+src/components/     BrainPower, Exercise, SampleCode and other chapter components
+src/assets/         sample app screenshots
+samples/            one app per chapter and stack, plus the server they talk to
 src/styles/         custom.css on top of Starlight's theme
-plugins/            base-links.mjs, which prefixes the Pages base path to content links
+plugins/            base path for content links, and code regions from samples/
 public/d2/          rendered diagram SVGs
 ```
 
@@ -48,4 +54,4 @@ Write internal links root-relative, for example `/core-patterns/navigation/`. Th
 
 ## License
 
-Copyright 2026 Fahim Masud Choudhury. Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You can share and adapt the book, commercially too, as long as you credit the author and link to the license. The full text is in [`LICENSE`](LICENSE).
+Copyright 2026 Fahim Masud Choudhury. Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You can share and adapt the book, commercially too, as long as you credit the author and link to the license. The full text is in [`LICENSE`](LICENSE). The code in `samples/` is under the [MIT license](samples/LICENSE).
