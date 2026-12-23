@@ -5,10 +5,13 @@ sidebar:
   order: 1
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Tabs, TabItem, Aside, FileTree } from '@astrojs/starlight/components';
 import BrainPower from '../../../components/BrainPower.astro';
 import NoDumbQuestions from '../../../components/NoDumbQuestions.astro';
 import Exercise from '../../../components/Exercise.astro';
+import SampleCode from '../../../components/SampleCode.astro';
+import SampleProject from '../../../components/SampleProject.astro';
+import Challenge from '../../../components/Challenge.astro';
 
 A shopping app ships a cart, and the first week brings these bug reports:
 
@@ -89,144 +92,254 @@ repo -> holder: "data, as a stream" { style.font-size: 16 }
 
 This loop is called unidirectional data flow (UDF). Android's architecture guide uses the name directly ([UI layer](https://developer.android.com/topic/architecture/ui-layer)), Redux made it popular on the web ([Redux style guide](https://redux.js.org/style-guide/)), and Flutter's architecture guide recommends the same shape under the name MVVM ([Flutter architecture guide](https://docs.flutter.dev/app-architecture/guide)).
 
+## The sample project
+
+The rest of this chapter reads one small app, built five times with the same screens. **Cart** has a product list, a cart, and a badge on the cart tab. All the code below comes from the projects, and each one builds and runs on its own.
+
+Every report from the start of the chapter has one place in the code that prevents it:
+
+| Bug report | Prevented by |
+| --- | --- |
+| The badge and the cart disagree | The count is derived from the cart lines |
+| Spinner and error on screen together | Loading the products is one value with one active case |
+| A double tap charges twice | The state holder ignores the tap while an order is in flight |
+| The message repeats after rotation | The message is state, and showing it clears it |
+
+The apps talk to a small server in the same repository. Clone it and start the server first. It needs Node.js 22 and nothing else.
+
+```sh
+git clone https://github.com/fahim-choudhury/mobile-engineering-patterns.git
+cd mobile-engineering-patterns
+node samples/server/server.mjs
+```
+
+On an Android emulator, also run `adb reverse tcp:8787 tcp:8787`, so that `localhost` on the device reaches your computer.
+
 ## A cart in each stack
 
-Each state holder keeps a cart with lines, a derived item count and one event, "add product".
+Pick a stack you know, then read the same files in one you don't.
 
 <Tabs syncKey="stack">
 <TabItem label="Android">
-```kotlin
-data class CartUiState(
-    val lines: List<CartLine> = emptyList(),
-    val isPlacingOrder: Boolean = false,
-) {
-    val itemCount: Int get() = lines.sumOf { it.quantity }  // derived
-}
+<SampleProject
+  chapter="state-management"
+  stack="android"
+  run="./gradlew installDebug"
+  shots={{ products: 'Android product list with a cart badge showing 3 items', cart: 'Android cart with two lines, a total and a Place order button' }}
+/>
 
-class CartViewModel(private val orders: OrderRepository) : ViewModel() {
-    private val _state = MutableStateFlow(CartUiState())
-    val state: StateFlow<CartUiState> = _state.asStateFlow()
+<FileTree>
+- app/src/main/kotlin/com/example/shop/cart/
+  - data/
+    - Models.kt `Product`, `CartLine`, `Order`
+    - ShopApi.kt Retrofit interface
+    - ShopRepository.kt what the ViewModels depend on
+  - products/
+    - ProductsViewModel.kt
+    - ProductsScreen.kt
+  - cart/
+    - **CartViewModel.kt** the cart's state holder
+    - CartScreen.kt
+  - ui/
+    - ShopApp.kt tabs, badge, messages
+  - MainActivity.kt
+- app/src/test/ ViewModel tests with a fake repository
+</FileTree>
 
-    fun onAddTapped(product: Product) {
-        _state.update { it.copy(lines = it.lines + CartLine(product, 1)) }
-    }
-}
+**The state** is one immutable class. Lines, the in-flight flag and the message are stored. The count and the total are computed from the lines.
 
-@Composable
-fun CartScreen(viewModel: CartViewModel = viewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    CartContent(state, onAdd = viewModel::onAddTapped) // state down, events up
-}
-```
-A `ViewModel` outlives rotation and is scoped to a screen or a navigation entry. It exposes one immutable `UiState` through a `StateFlow`, and `update` applies each change atomically ([state holders and UI state](https://developer.android.com/topic/architecture/ui-layer/stateholders)). `CartContent` takes plain values and lambdas, which Compose calls state hoisting ([state hoisting](https://developer.android.com/develop/ui/compose/state-hoisting)). When the whole team routes every event through one `onEvent(event)` function and one reducer, the same code is called MVI.
+<SampleCode file="state-management/android/app/src/main/kotlin/com/example/shop/cart/cart/CartViewModel.kt" region="cart-state" />
+
+**The holder** is a `ViewModel`. It exposes the state through a `StateFlow` that nobody else can write to, and `update` applies each change atomically ([state holders and UI state](https://developer.android.com/topic/architecture/ui-layer/stateholders)).
+
+<SampleCode file="state-management/android/app/src/main/kotlin/com/example/shop/cart/cart/CartViewModel.kt" region="cart-holder" />
+
+**The screen** takes plain values and lambdas and never sees the ViewModel. Compose calls this state hoisting ([state hoisting](https://developer.android.com/develop/ui/compose/state-hoisting)), and it lets a preview render the screen without a repository.
+
+<SampleCode file="state-management/android/app/src/main/kotlin/com/example/shop/cart/cart/CartScreen.kt" region="cart-screen" />
+
+**The wiring** creates the `CartViewModel` above both tabs. The badge and the cart screen read the same `cartState`, so they cannot disagree. A `ViewModel` created here is scoped to the activity and outlives rotation.
+
+<SampleCode file="state-management/android/app/src/main/kotlin/com/example/shop/cart/ui/ShopApp.kt" region="app" />
+
+When the whole team routes every event through one `onEvent(event)` function and one reducer, the same code is called MVI.
 </TabItem>
 <TabItem label="iOS">
-```swift
-@MainActor @Observable
-final class CartModel {
-    private(set) var lines: [CartLine] = []
-    private(set) var isPlacingOrder = false
+<SampleProject
+  chapter="state-management"
+  stack="ios"
+  run="open Cart.xcodeproj   # then press Run"
+  shots={{ products: 'iOS product list with a cart badge showing 3 items', cart: 'iOS cart with two lines, a total and a Place order button' }}
+/>
 
-    var itemCount: Int { lines.reduce(0) { $0 + $1.quantity } }  // derived
+<FileTree>
+- Cart/
+  - Data/
+    - Models.swift `Product`, `CartLine`, `Order`
+    - ShopRepository.swift protocol and `URLSession` implementation
+  - Products/
+    - ProductsModel.swift
+    - ProductsScreen.swift
+  - Cart/
+    - **CartModel.swift** the cart's state holder
+    - CartScreen.swift
+  - App/
+    - CartApp.swift
+    - ShopView.swift tabs and badge
+    - MessageBanner.swift
+- CartTests/ model tests with a fake repository
+</FileTree>
 
-    func addTapped(_ product: Product) {
-        lines.append(CartLine(product: product, quantity: 1))
-    }
-}
+**The state and the holder** are one `@Observable` class (iOS 17+). `private(set)` is what makes the flow one-way: views can read `lines` and can only change it through a method. The count and the total are computed properties.
 
-struct CartScreen: View {
-    @State private var model = CartModel()   // the view owns the model
+<SampleCode file="state-management/ios/Cart/Cart/CartModel.swift" region="cart-holder" />
 
-    var body: some View {
-        CartContent(lines: model.lines, onAdd: model.addTapped)
-            .badge(model.itemCount)
-    }
-}
-```
-`@Observable` (iOS 17+) tracks which properties a view's `body` reads and re-runs only the views that read a changed property ([Observation](https://developer.apple.com/documentation/observation), [managing model data](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app)). `private(set)` is what makes the flow one-way: views can read `lines` and can only change it through a method. `@State` holds local view state and owned models, `@Binding` and `@Bindable` pass write access down, and `@Environment` shares a model with a whole subtree. Older code uses `ObservableObject` with `@Published`. Teams that want one reducer for every event use [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture), a third-party library.
+**The screen** reads the model's properties in `body`. SwiftUI records which ones, and re-runs only the views that read a property that changed ([Observation](https://developer.apple.com/documentation/observation), [managing model data](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app)).
+
+<SampleCode file="state-management/ios/Cart/Cart/CartScreen.swift" region="cart-screen" />
+
+**The wiring** owns both models with `@State`, above the tabs. The badge and the cart screen read the same `CartModel`.
+
+<SampleCode file="state-management/ios/Cart/App/ShopView.swift" region="app" />
+
+`@State` holds local view state and owned models, `@Binding` and `@Bindable` pass write access down, and `@Environment` shares a model with a whole subtree. Older code uses `ObservableObject` with `@Published`. Teams that want one reducer for every event use [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture), a third-party library.
 </TabItem>
 <TabItem label="React Native">
-```tsx
-import { create } from 'zustand';
+<SampleProject
+  chapter="state-management"
+  stack="react-native"
+  run={'npm install\nnpx expo run:ios   # or run:android'}
+  shots={{ products: 'React Native product list with a cart badge showing 3 items', cart: 'React Native cart with two lines, a total and a Place order button' }}
+/>
 
-type CartStore = {
-  lines: CartLine[];
-  addTapped: (product: Product) => void;
-};
+<FileTree>
+- app/ Expo Router: one file per route
+  - _layout.tsx tabs and badge
+  - index.tsx
+  - cart.tsx
+- src/
+  - data/
+    - models.ts `Product`, `CartLine`, `Order`
+    - shopApi.ts `fetch` wrapper
+  - products/
+    - useProducts.ts query hook
+    - ProductsScreen.tsx
+  - cart/
+    - **cartStore.ts** the cart's state holder
+    - cartStore.test.ts
+    - CartScreen.tsx
+  - ui/
+    - MessageBanner.tsx
+</FileTree>
 
-// App state: one store, used by any screen.
-export const useCart = create<CartStore>()((set) => ({
-  lines: [],
-  addTapped: (product) =>
-    set((s) => ({ lines: [...s.lines, { product, quantity: 1 }] })),
-}));
+**The state** is a plain type. The count and the total are selectors, which are functions from the state to a value.
 
-// Derived, and the badge re-renders only when the count changes.
-export const useItemCount = () =>
-  useCart((s) => s.lines.reduce((n, l) => n + l.quantity, 0));
+<SampleCode file="state-management/react-native/src/cart/cartStore.ts" region="cart-state" />
 
-function CartBadge() {
-  const count = useItemCount();
-  return <Badge>{count}</Badge>;
-}
-```
-React splits the job across several tools. `useState` and `useReducer` hold element and screen state ([extracting state logic into a reducer](https://react.dev/learn/extracting-state-logic-into-a-reducer)). App state goes in a store outside the component tree: the sample uses Zustand 5 ([docs](https://zustand.docs.pmnd.rs/)), and Redux Toolkit is the option with stricter conventions ([Redux Toolkit](https://redux-toolkit.js.org/)). Server state goes in TanStack Query, which is a cache with refetching, not a store ([TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview)). React Context passes a value down the tree without props, but every consumer re-renders when the value changes, so it suits values that rarely change, such as the theme.
+**The holder** is a Zustand 5 store ([docs](https://zustand.docs.pmnd.rs/)). It takes the function that sends an order as a parameter, so a test can pass a fake.
+
+<SampleCode file="state-management/react-native/src/cart/cartStore.ts" region="cart-holder" />
+
+The app creates one store and imports it wherever the cart is needed. It lives outside the component tree, so no screen owns it.
+
+<SampleCode file="state-management/react-native/src/cart/cartStore.ts" region="cart-instance" />
+
+**The screen** subscribes with selectors and re-renders only when a selected value changes.
+
+<SampleCode file="state-management/react-native/src/cart/CartScreen.tsx" region="cart-screen" />
+
+**The wiring** puts the badge in the tab layout. It selects the count from the same store.
+
+<SampleCode file="state-management/react-native/app/_layout.tsx" region="app" />
+
+React splits the job across several tools. `useState` and `useReducer` hold element and screen state ([extracting state logic into a reducer](https://react.dev/learn/extracting-state-logic-into-a-reducer)). App state goes in a store, and Redux Toolkit is the option with stricter conventions than Zustand ([Redux Toolkit](https://redux-toolkit.js.org/)). Server state goes in TanStack Query, which is a cache with refetching, not a store ([TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview)). React Context passes a value down the tree without props, but every consumer re-renders when the value changes, so it suits values that rarely change, such as the theme.
 </TabItem>
 <TabItem label="Flutter">
-```dart
-@immutable
-class CartState {
-  const CartState({this.lines = const [], this.isPlacingOrder = false});
-  final List<CartLine> lines;
-  final bool isPlacingOrder;
+<SampleProject
+  chapter="state-management"
+  stack="flutter"
+  run="flutter run"
+  shots={{ products: 'Flutter product list with a cart badge showing 3 items', cart: 'Flutter cart with two lines, a total and a Place order button' }}
+/>
 
-  int get itemCount => lines.fold(0, (n, l) => n + l.quantity); // derived
-}
+<FileTree>
+- lib/
+  - data/
+    - models.dart `Product`, `CartLine`
+    - shop_repository.dart interface, HTTP implementation, provider
+  - products/
+    - products_provider.dart
+    - products_screen.dart
+  - cart/
+    - **cart_notifier.dart** the cart's state holder
+    - cart_screen.dart
+  - ui/
+    - shop_app.dart tabs, badge, messages
+  - main.dart
+- test/ notifier and widget tests with a fake repository
+</FileTree>
 
-class CartNotifier extends Notifier<CartState> {
-  @override
-  CartState build() => const CartState();
+**The state** is one immutable class. The count and the total are getters over the lines.
 
-  void addTapped(Product product) {
-    state = CartState(lines: [...state.lines, CartLine(product, 1)]);
-  }
-}
+<SampleCode file="state-management/flutter/lib/cart/cart_notifier.dart" region="cart-state" />
 
-final cartProvider = NotifierProvider<CartNotifier, CartState>(CartNotifier.new);
+**The holder** is a Riverpod 3 `Notifier` ([docs](https://riverpod.dev/)). Its provider lives outside the widget tree. Assigning `state` notifies every widget that watches it.
 
-class CartBadge extends ConsumerWidget {
-  const CartBadge({super.key});
+<SampleCode file="state-management/flutter/lib/cart/cart_notifier.dart" region="cart-holder" />
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Rebuilds only when the count changes.
-    final count = ref.watch(cartProvider.select((s) => s.itemCount));
-    return Badge(label: Text('$count'));
-  }
-}
-```
-The sample uses Riverpod 3 ([docs](https://riverpod.dev/)): providers live outside the widget tree, and `ref.watch` subscribes a widget to one. Flutter's own guide builds ViewModels on `ChangeNotifier` and `ListenableBuilder` from the SDK, with no package ([state management case study](https://docs.flutter.dev/app-architecture/case-study/ui-layer)). The `flutter_bloc` package (9.x) is the strict option: a `Bloc` receives event objects and emits states, and a `Cubit` is the lighter form with methods instead of events ([bloc concepts](https://bloclibrary.dev/bloc-concepts/)). `setState` in a `StatefulWidget` stays the tool for element state.
+**The screen** subscribes with `ref.watch` and sends events through the notifier.
+
+<SampleCode file="state-management/flutter/lib/cart/cart_screen.dart" region="cart-screen" />
+
+**The badge** watches the same provider through `select`, so it rebuilds only when the count changes.
+
+<SampleCode file="state-management/flutter/lib/ui/shop_app.dart" region="badge" />
+
+Flutter's own guide builds ViewModels on `ChangeNotifier` and `ListenableBuilder` from the SDK, with no package ([state management case study](https://docs.flutter.dev/app-architecture/case-study/ui-layer)). The `flutter_bloc` package (9.x) is the strict option: a `Bloc` receives event objects and emits states, and a `Cubit` is the lighter form with methods instead of events ([bloc concepts](https://bloclibrary.dev/bloc-concepts/)). `setState` in a `StatefulWidget` stays the tool for element state, and the sample uses it for the selected tab.
 </TabItem>
 <TabItem label="KMP / CMP">
-```kotlin
-// commonMain: the Android ViewModel, unchanged.
-class CartViewModel(private val orders: OrderRepository) : ViewModel() {
-    private val _state = MutableStateFlow(CartUiState())
-    val state: StateFlow<CartUiState> = _state.asStateFlow()
+<SampleProject
+  chapter="state-management"
+  stack="kmp"
+  run="./gradlew :androidApp:installDebug   # for iOS, open iosApp/iosApp.xcodeproj and press Run"
+  shots={{ products: 'Compose Multiplatform product list on iOS with a cart badge showing 3 items', cart: 'Compose Multiplatform cart on iOS with two lines, a total and a Place order button' }}
+/>
 
-    fun onAddTapped(product: Product) {
-        _state.update { it.copy(lines = it.lines + CartLine(product, 1)) }
-    }
-}
+<FileTree>
+- shared/src/
+  - commonMain/kotlin/com/example/shop/cart/ everything both apps share
+    - data/
+      - Models.kt
+      - ShopRepository.kt interface and Ktor implementation
+    - products/
+      - ProductsViewModel.kt
+      - ProductsScreen.kt
+    - cart/
+      - **CartViewModel.kt** the cart's state holder
+      - CartScreen.kt
+    - ui/
+      - ShopApp.kt
+  - commonTest/ ViewModel tests, run on the JVM and on iOS
+  - iosMain/ the view controller that hosts the Compose UI
+- androidApp/ one activity
+- iosApp/ the Xcode project
+</FileTree>
 
-// commonMain, Compose Multiplatform UI
-@Composable
-fun CartScreen(viewModel: CartViewModel = viewModel { CartViewModel(orders) }) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    CartContent(state, onAdd = viewModel::onAddTapped)
-}
-```
-The Jetpack `ViewModel` and `StateFlow` are multiplatform, so the Android code moves to `commonMain` as it is. On non-JVM targets, `viewModel()` needs an explicit factory lambda because there is no reflection to construct the class ([common ViewModel](https://kotlinlang.org/docs/multiplatform/compose-viewmodel.html)). With a SwiftUI front end, Swift has to observe the Kotlin `StateFlow`. That goes through SKIE, KMP-NativeCoroutines or Swift export, with the limits described in [concurrency](/foundations/concurrency/). Wrapping the shared ViewModel in a small `@Observable` Swift class keeps the views ordinary SwiftUI.
+**The state and the holder** are the Android files, moved to `commonMain`. The Jetpack `ViewModel` and `StateFlow` are multiplatform. The one line that changed is an import: `kotlinx.io.IOException` replaces the one from `java.io`.
+
+<SampleCode file="state-management/kmp/shared/src/commonMain/kotlin/com/example/shop/cart/cart/CartViewModel.kt" region="cart-state" />
+
+<SampleCode file="state-management/kmp/shared/src/commonMain/kotlin/com/example/shop/cart/cart/CartViewModel.kt" region="cart-holder" />
+
+**The wiring** passes a factory lambda to `viewModel`. On non-JVM targets it is required, because there is no reflection to construct the class ([common ViewModel](https://kotlinlang.org/docs/multiplatform/compose-viewmodel.html)).
+
+<SampleCode file="state-management/kmp/shared/src/commonMain/kotlin/com/example/shop/cart/ui/ShopApp.kt" region="app" />
+
+**The iOS app** is one SwiftUI view that hosts the shared UI.
+
+<SampleCode file="state-management/kmp/iosApp/iosApp/ContentView.swift" />
+
+With a SwiftUI front end, Swift has to observe the Kotlin `StateFlow`. That goes through SKIE, KMP-NativeCoroutines or Swift export, with the limits described in [concurrency](/foundations/concurrency/). Wrapping the shared ViewModel in a small `@Observable` Swift class keeps the views ordinary SwiftUI.
 </TabItem>
 </Tabs>
 
@@ -234,7 +347,51 @@ The Jetpack `ViewModel` and `StateFlow` are multiplatform, so the Android code m
 
 Answer to the Brain Power question: four. The screen is loading, showing data, showing an error, or empty. Three booleans allow eight combinations, and the spinner-plus-error bug is one of the four that should not exist.
 
-Model the state as one value that is exactly one of the valid cases, and the compiler rejects the rest.
+Model the state as one value that is exactly one of the valid cases, and the compiler rejects the rest. In the sample, that value is the product list. It has three cases, because the shop's catalogue is never empty.
+
+<Tabs syncKey="stack">
+<TabItem label="Android">
+<SampleCode file="state-management/android/app/src/main/kotlin/com/example/shop/cart/products/ProductsViewModel.kt" region="products-state" />
+
+The screen has one branch per case. No branch can draw a spinner and an error together.
+
+<SampleCode file="state-management/android/app/src/main/kotlin/com/example/shop/cart/products/ProductsScreen.kt" region="products-screen" />
+</TabItem>
+<TabItem label="iOS">
+<SampleCode file="state-management/ios/Cart/Products/ProductsModel.swift" region="products-state" />
+
+The screen has one branch per case. No branch can draw a spinner and an error together.
+
+<SampleCode file="state-management/ios/Cart/Products/ProductsScreen.swift" region="products-screen" />
+</TabItem>
+<TabItem label="React Native">
+The products belong to the server, so they live in a TanStack Query cache. Its result is already a union on `status`.
+
+<SampleCode file="state-management/react-native/src/products/useProducts.ts" region="products-state" />
+
+TypeScript knows that `products.data` is defined only inside the `'success'` case.
+
+<SampleCode file="state-management/react-native/src/products/ProductsScreen.tsx" region="products-screen" />
+</TabItem>
+<TabItem label="Flutter">
+Riverpod's `AsyncValue` is a sealed class with the cases this screen needs.
+
+<SampleCode file="state-management/flutter/lib/products/products_provider.dart" region="products-state" />
+
+The `isLoading` branch comes first, because Riverpod keeps the previous value or error while it reloads. Without that branch, "Try again" would leave the old error on screen.
+
+<SampleCode file="state-management/flutter/lib/products/products_screen.dart" region="products-screen" />
+</TabItem>
+<TabItem label="KMP / CMP">
+<SampleCode file="state-management/kmp/shared/src/commonMain/kotlin/com/example/shop/cart/products/ProductsViewModel.kt" region="products-state" />
+
+The screen has one branch per case. No branch can draw a spinner and an error together.
+
+<SampleCode file="state-management/kmp/shared/src/commonMain/kotlin/com/example/shop/cart/products/ProductsScreen.kt" region="products-screen" />
+</TabItem>
+</Tabs>
+
+If you write the type yourself, each language has a construct for it:
 
 | Stack | Construct | Example |
 | --- | --- | --- |
@@ -245,31 +402,105 @@ Model the state as one value that is exactly one of the valid cases, and the com
 
 All four languages check that a `when` or `switch` over the type handles every case. Adding a fifth case then produces a build error at each place that needs updating.
 
-The double-charge bug has the same fix. "Placing order" is a state. While the state holder is in it, a second `PlaceOrderTapped` event is ignored and the button renders disabled.
+## Ignore the second tap
 
-```kotlin
-fun onPlaceOrderTapped() {
-    if (_state.value.isPlacingOrder) return          // already in flight
-    _state.update { it.copy(isPlacingOrder = true) }
-    viewModelScope.launch {
-        val result = orders.place(_state.value.lines)
-        _state.update { it.copy(isPlacingOrder = false, lastResult = result) }
-    }
-}
-```
+The double-charge bug has the same fix. "Placing order" is a state. While the state holder is in it, a second tap returns at the first line.
 
-Disabling the button in the UI alone is not enough. Two taps can arrive in the same frame, before the UI has redrawn. The server also needs an idempotency key, covered in [networking](/core-patterns/networking/).
+<Tabs syncKey="stack">
+<TabItem label="Android">
+<SampleCode file="state-management/android/app/src/main/kotlin/com/example/shop/cart/cart/CartViewModel.kt" region="place-order" />
+
+The test holds the first order in flight, taps again and counts the orders that reached the repository.
+
+<SampleCode file="state-management/android/app/src/test/kotlin/com/example/shop/cart/CartViewModelTest.kt" region="double-tap-test" />
+</TabItem>
+<TabItem label="iOS">
+<SampleCode file="state-management/ios/Cart/Cart/CartModel.swift" region="place-order" />
+
+The class is isolated to the main actor, so nothing can run between the `guard` and the line that sets the flag. The test holds the first order in flight, taps again and counts the orders that reached the repository.
+
+<SampleCode file="state-management/ios/CartTests/CartModelTests.swift" region="double-tap-test" />
+</TabItem>
+<TabItem label="React Native">
+<SampleCode file="state-management/react-native/src/cart/cartStore.ts" region="place-order" />
+
+`get()` reads the store at the moment of the tap. A flag from `useState` would be the value from the last render, which is stale when two taps arrive before the next one. The test holds the first order in flight, taps again and counts the orders that were sent.
+
+<SampleCode file="state-management/react-native/src/cart/cartStore.test.ts" region="double-tap-test" />
+</TabItem>
+<TabItem label="Flutter">
+<SampleCode file="state-management/flutter/lib/cart/cart_notifier.dart" region="place-order" />
+
+The test holds the first order in flight, taps again and counts the orders that reached the repository.
+
+<SampleCode file="state-management/flutter/test/cart_notifier_test.dart" region="double-tap-test" />
+</TabItem>
+<TabItem label="KMP / CMP">
+<SampleCode file="state-management/kmp/shared/src/commonMain/kotlin/com/example/shop/cart/cart/CartViewModel.kt" region="place-order" />
+
+The same test runs on the JVM and on an iOS simulator. It holds the first order in flight, taps again and counts the orders that reached the repository.
+
+<SampleCode file="state-management/kmp/shared/src/commonTest/kotlin/com/example/shop/cart/CartViewModelTest.kt" region="double-tap-test" />
+</TabItem>
+</Tabs>
+
+After a successful order, the holder removes only the lines it sent. A product added while the order was on its way stays in the cart.
+
+The button is also disabled while an order is in flight, but that alone is not enough. Two taps can arrive in the same frame, before the UI has redrawn. Double-tap **Place order** in the sample and the server logs one `created` line. The server also needs an idempotency key, covered in [networking](/core-patterns/networking/).
 
 ## One-time events
 
 "Show a snackbar" and "navigate to the receipt" happen once. If they are stored in state with nothing clearing them, they replay whenever the UI is rebuilt, which is the rotation bug.
 
-- **Event as state, acknowledged.** The state holds `userMessage: String?`. The UI shows it and calls `messageShown()`, and the holder sets it back to `null`. Nothing is lost if the UI is in the background when the event happens. Android's guidance recommends this design ([UI events](https://developer.android.com/topic/architecture/ui-layer/events)).
+- **Event as state, acknowledged.** The state holds `message: String?`. The UI shows it and tells the holder, and the holder sets it back to `null`. Nothing is lost if the UI is in the background when the event happens. Android's guidance recommends this design ([UI events](https://developer.android.com/topic/architecture/ui-layer/events)).
 - **A separate event stream.** The holder exposes a stream of effects next to the state (a `Channel` in Kotlin, an `AsyncStream` in Swift, a `BlocListener` in Flutter). The code is shorter. An event sent while nobody is collecting can be dropped unless the stream buffers it.
+
+The sample uses the acknowledged form. Its UI clears the message as soon as it hands it over for display. A rotation can cut the message short, and it can't show it twice.
+
+<Tabs syncKey="stack">
+<TabItem label="Android">
+<SampleCode file="state-management/android/app/src/main/kotlin/com/example/shop/cart/ui/ShopApp.kt" region="message-effect" />
+
+`showSnackbar` suspends until the snackbar is gone, so it runs in its own coroutine. Clearing the message changes the effect's key, which would cancel a snackbar shown directly inside it.
+</TabItem>
+<TabItem label="iOS">
+SwiftUI has no snackbar, so the sample draws a banner. The text on screen is a copy in `@State`, and the model's message is cleared at once.
+
+<SampleCode file="state-management/ios/Cart/App/MessageBanner.swift" region="message-effect" />
+</TabItem>
+<TabItem label="React Native">
+React Native has no cross-platform snackbar, so the sample draws a banner. The text on screen is a copy in `useState`, and the store's message is cleared at once.
+
+<SampleCode file="state-management/react-native/src/ui/MessageBanner.tsx" region="message-effect" />
+</TabItem>
+<TabItem label="Flutter">
+`ref.listen` in `build` runs `_show` when the message changes, without rebuilding the widget.
+
+<SampleCode file="state-management/flutter/lib/ui/shop_app.dart" region="app" />
+
+<SampleCode file="state-management/flutter/lib/ui/shop_app.dart" region="message-effect" />
+</TabItem>
+<TabItem label="KMP / CMP">
+<SampleCode file="state-management/kmp/shared/src/commonMain/kotlin/com/example/shop/cart/ui/ShopApp.kt" region="message-effect" />
+
+`showSnackbar` suspends until the snackbar is gone, so it runs in its own coroutine. Clearing the message changes the effect's key, which would cancel a snackbar shown directly inside it.
+</TabItem>
+</Tabs>
 
 <Aside type="caution" title="Watch it!">
 Don't let the UI navigate "when `isLoggedIn` becomes true" without consuming the fact. A rebuilt screen sees `true` again and navigates a second time. Either clear the flag after navigating, or make the navigation state itself the thing that changes ([navigation](/core-patterns/navigation/)).
 </Aside>
+
+<Challenge>
+Removing a product from the cart can't be undone. Add an **Undo** action to the "removed" message that puts the line back with its old quantity. Search your project for `TODO(challenge)` to find the starting point, and write the test first.
+
+<Fragment slot="hints">
+1. A `String` can't say that a message offers an action. Give the message its own type, with a text and an optional removed line.
+2. Undo is an event like any other. Add an `undoTapped` method to the state holder that takes the removed line.
+3. The user may have added the same product again before tapping Undo. Decide what the quantity should be, and test that case.
+4. The message is cleared from the state as soon as it is shown, so the UI has to pass the removed line back with the event.
+</Fragment>
+</Challenge>
 
 ## Trade-offs and scale
 
