@@ -1,0 +1,37 @@
+---
+// Opens a stack's tab in a chapter: screenshots, the command that runs the project, and its folder.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+	/** Chapter slug, also the folder name in samples/. */
+	chapter: string;
+	stack: 'android' | 'ios' | 'react-native' | 'flutter' | 'kmp';
+	/** Commands to run inside the project folder. */
+	run: string;
+	/** Screenshot name -> alt text. Files are src/assets/samples/<chapter>/<stack>-<name>.png. */
+	shots: Record<string, string>;
+}
+const { chapter, stack, run, shots } = Astro.props;
+
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/samples/**/*.png', { eager: true });
+const screens = Object.entries(shots).map(([name, alt]) => {
+	const path = `../assets/samples/${chapter}/${stack}-${name}.png`;
+	if (!images[path]) throw new Error(`SampleProject: missing screenshot ${path}`);
+	return { src: images[path].default, alt };
+});
+
+const folder = `samples/${chapter}/${stack}`;
+const url = `https://github.com/fahim-choudhury/mobile-engineering-patterns/tree/main/${folder}`;
+---
+<div class="sample-project">
+	<div class="sample-shots">
+		{screens.map(({ src, alt }) => (
+			<Image src={src} alt={alt} width={220} densities={[1, 2]} loading="lazy" />
+		))}
+	</div>
+	<p>The complete project is in <a href={url}><code>{folder}</code></a>. With the sample server running, go to that folder (<code>&lt;project_root&gt;</code> below) and start it:</p>
+	<Code code={`cd <project_root>\n${run}`} lang="sh" frame="none" />
+	<slot />
+</div>

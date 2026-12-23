@@ -8,6 +8,7 @@ sidebar:
 import BrainPower from '../../../components/BrainPower.astro';
 import NoDumbQuestions from '../../../components/NoDumbQuestions.astro';
 import Exercise from '../../../components/Exercise.astro';
+import Challenge from '../../../components/Challenge.astro';
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
 This book is for engineers who know one mobile stack well and want a working model of the others. You should be comfortable shipping an app on your own platform. You don't need to know any of the other four.
@@ -22,6 +23,12 @@ This book is for engineers who know one mobile stack well and want a working mod
 6. **Sources**, with the versions they apply to.
 
 Code samples are short and idiomatic. They exist to show the shape of a solution, so you can recognise it, review it or ask an agent for it.
+
+## Sample projects
+
+Chapters are getting a small, complete app to go with them, built once per stack with the same screens and behaviour. [State management](/core-patterns/state-management/) is the first. Its code comes straight from the projects, so you can open any file the chapter shows, run the app, break it and run its tests.
+
+The projects are in the [`samples`](https://github.com/fahim-choudhury/mobile-engineering-patterns/tree/main/samples) folder of the book's repository, under the MIT license. Its README covers setup and the small local server the apps talk to.
 
 ## The boxes you will see
 
@@ -45,6 +52,14 @@ Answers stay collapsed until you ask for them.
 <Aside type="caution" title="Watch it!">
 Mistakes that are easy to make, and outdated advice you'll still find online.
 </Aside>
+
+<Challenge>
+A change to make in the sample project, for chapters that have one.
+
+<Fragment slot="hints">
+Hints stay collapsed too.
+</Fragment>
+</Challenge>
 
 ## Stacks covered
 

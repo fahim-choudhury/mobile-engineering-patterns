@@ -23,8 +23,22 @@
 .hf-qa dt::before { content: 'Q: '; color: var(--hf-text); }
 .hf-qa dd { margin-inline-start: 0; }
 .hf-qa dd::before { content: 'A: '; font-weight: 700; color: var(--hf-text); }
-.hf-exercise details { margin-top: 0.75rem; }
-.hf-exercise summary { cursor: pointer; font-weight: 600; }
+.hf-challenge { --hf-accent: var(--sl-color-green); --hf-text: var(--sl-color-green-high); }
+.hf-box details { margin-top: 0.75rem; }
+.hf-box summary { cursor: pointer; font-weight: 600; }
+
+/* Sample projects: screenshots side by side, shrinking together on a phone. */
+.sample-shots { display: flex; gap: 1rem; margin-block: 1rem; }
+.sample-shots > img {
+	/* Starlight stacks siblings with a top margin, which would misalign the row. */
+	margin: 0;
+	min-width: 0;
+	flex: 0 1 13.75rem;
+	height: auto;
+	align-self: flex-start;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 1rem;
+}
 
 /* Diagrams: scale down to the column, never up. */
 .sl-markdown-content svg.d2-svg { max-width: 100%; height: auto; }

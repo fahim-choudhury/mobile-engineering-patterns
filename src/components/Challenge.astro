@@ -1,0 +1,13 @@
+---
+// A change for the reader to make in the sample project. Hints go in the "hints" slot, collapsed.
+interface Props { title?: string }
+const { title = 'Your turn' } = Astro.props;
+---
+<aside class="hf-box hf-challenge" aria-label={title}>
+	<p class="hf-title">{title}</p>
+	<slot />
+	<details>
+		<summary>Show hints</summary>
+		<slot name="hints" />
+	</details>
+</aside>
