@@ -31,7 +31,7 @@ const url = `https://github.com/fahim-choudhury/mobile-engineering-patterns/tree
 			<Image src={src} alt={alt} width={220} densities={[1, 2]} loading="lazy" />
 		))}
 	</div>
-	<p>The complete project is in <a href={url}><code>{folder}</code></a>. With the sample server running, start it from that folder:</p>
-	<Code code={run} lang="sh" frame="none" />
+	<p>The complete project is in <a href={url}><code>{folder}</code></a>. With the sample server running, go to that folder (<code>&lt;project_root&gt;</code> below) and start it:</p>
+	<Code code={`cd <project_root>\n${run}`} lang="sh" frame="none" />
 	<slot />
 </div>
